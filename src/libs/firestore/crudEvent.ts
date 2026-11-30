@@ -1,7 +1,8 @@
 import { doc, getDoc, setDoc, deleteDoc, collection, getDocs } from 'firebase/firestore';
-import type { Attendance, AttendanceItem } from '../../redux/modules/app/attendance';
+import type { Attendance } from '../../redux/modules/app/attendance';
 import type { Event } from '../../redux/modules/app/event';
 import type { CreatePayload } from '../../redux/modules/domain/events';
+import { alignAttendanceItems } from '../utils/alignAttendanceItems';
 import { getInstance } from './getInstance';
 
 const db = getInstance();
@@ -28,20 +29,11 @@ const getCurrentAttendances = async (event: Event) => {
   return result;
 };
 
-const generateNewAttendances = (event: Event, attendances: Attendance[]) => {
-  const result = attendances.map((attendance) => ({
+const generateNewAttendances = (event: Event, attendances: Attendance[]) =>
+  attendances.map((attendance) => ({
     ...attendance,
-    attendances: event.dates.reduce<AttendanceItem[]>((acc, date) => {
-      if (attendance.attendances.some((item) => item.dateId === date.id)) {
-        acc.push(attendance.attendances.find((item) => item.dateId === date.id)!);
-        return acc;
-      }
-      acc.push({ dateId: date.id, attendance: 'presence', remark: '' });
-      return acc;
-    }, []),
+    attendances: alignAttendanceItems(attendance.attendances, event.dates),
   }));
-  return result;
-};
 
 export const updateEvent = async (event: Event): Promise<Event> => {
   const docRef = doc(db, 'events', event.id);

@@ -169,3 +169,63 @@ describe('出欠表の操作', () => {
     expect(exportRows()).toEqual(expected);
   });
 });
+
+describe('出欠表の列', () => {
+  it('保存済みの出欠の並びや日付が崩れていても、見出しと同じイベントの日付の順にセルが並ぶ', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <Provider store={initStore()}>
+          <AttendanceTable
+            user={{ id: 'u9', email: '' }}
+            event={{
+              id: 'e1',
+              title: '定期演奏会',
+              detail: '',
+              dates: [
+                { id: 'd1', day: '2999-12-05', time: '18:00' },
+                { id: 'd2', day: '2999-12-12', time: '18:00' },
+                { id: 'd3', day: '2999-12-19', time: '18:00' },
+              ],
+            }}
+            attendances={[
+              {
+                userId: 'u1',
+                occupation: 'working',
+                name: '山田',
+                part: 'Vn',
+                comment: '',
+                // d2 が無く、並びも逆で、イベントから削除された日付の回答が残っている
+                attendances: [
+                  { dateId: 'd3', attendance: 'absence', remark: '' },
+                  { dateId: 'removed', attendance: 'late', remark: '' },
+                  { dateId: 'd1', attendance: 'presence', remark: '' },
+                ],
+              },
+            ]}
+            parts={[{ id: 'p1', name: 'Vn' }]}
+            isLoading={false}
+            handleFocusPractice={() => {}}
+            programs={[]}
+            roles={[]}
+            practice={{ locations: [], plans: [], remarks: [] }}
+          />
+        </Provider>,
+      );
+    });
+
+    const cells = Array.from(
+      container.querySelectorAll<HTMLTableCellElement>('tbody tr td[data-columns]'),
+    );
+    expect(cells.map((cell) => [cell.dataset.columns, cell.textContent])).toEqual([
+      ['d1', '○'],
+      ['d2', ''],
+      ['d3', '×'],
+    ]);
+
+    act(() => root.unmount());
+    container.remove();
+  });
+});

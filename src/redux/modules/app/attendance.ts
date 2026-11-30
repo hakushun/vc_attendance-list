@@ -64,11 +64,15 @@ const reducer = reducerWithInitialState(INITIAL_STATE)
   }))
   .case(changeAttendanceItem, (state, payload) => ({
     ...state,
-    attendances: [
-      ...state.attendances.map((attend) =>
-        attend.dateId === payload.dateId ? { ...attend, ...payload } : attend,
-      ),
-    ],
+    // 保存済みの出欠に日付が欠けていても、選んだ出欠が反映されるよう、項目が無ければ足す
+    attendances: state.attendances.some((attend) => attend.dateId === payload.dateId)
+      ? state.attendances.map((attend) =>
+          attend.dateId === payload.dateId ? { ...attend, ...payload } : attend,
+        )
+      : [
+          ...state.attendances,
+          { attendance: 'presence', remark: '', ...payload } satisfies AttendanceItem,
+        ],
   }))
   .case(focusAttendance, (_state, payload) => ({
     ...payload,

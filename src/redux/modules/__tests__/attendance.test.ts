@@ -79,6 +79,21 @@ describe('Reducer: attendance', () => {
       comment: '',
     });
   });
+  it('Action: changeAttendanceItem（保存済みの出欠に無い日付を選んだときは、その日付の項目を足す）', () => {
+    const state: Attendance = {
+      comment: '',
+      name: 'sample user1',
+      attendances: [{ dateId: 'd1', remark: '', attendance: 'presence' }],
+      occupation: 'working',
+      part: 'Perc',
+      userId: 'user1',
+    };
+    const result = reducer(state, changeAttendanceItem({ dateId: 'd2', attendance: 'late' }));
+    expect(result.attendances).toEqual([
+      { dateId: 'd1', remark: '', attendance: 'presence' },
+      { dateId: 'd2', remark: '', attendance: 'late' },
+    ]);
+  });
   it('Action: changeAttendanceItem', () => {
     const state: Attendance = {
       comment: 'コメント',

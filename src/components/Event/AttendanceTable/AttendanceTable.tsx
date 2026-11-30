@@ -196,14 +196,18 @@ export const AttendanceTable: React.FC<Props> = React.memo(
                     <td className={clsx(styles.cell, styles.body)}>
                       {getRoleValue(roles, attendance.userId, selectedId)}
                     </td>
-                    {attendance.attendances.map((item) => {
-                      const remarkId = `${remarkIdPrefix}-${attendance.userId}-${item.dateId}`;
+                    {/* 保存済みの出欠の並びや日付が崩れていても列がずれないよう、見出しと同じイベントの日付の順にセルを並べる */}
+                    {event.dates.map((date) => {
+                      const item = attendance.attendances.find(
+                        (attend) => attend.dateId === date.id,
+                      );
+                      const remarkId = `${remarkIdPrefix}-${attendance.userId}-${date.id}`;
                       return (
                         <td
-                          key={item.dateId}
+                          key={date.id}
                           className={clsx(styles.cell, styles.body, styles.medium)}
-                          data-columns={item.dateId}>
-                          {item.remark ? (
+                          data-columns={date.id}>
+                          {!item ? null : item.remark ? (
                             <>
                               <button
                                 type="button"
