@@ -3,7 +3,7 @@ This is an application to take attendance specialized in orchestra and brassband
 
 ## Setup
 
-Node.js 22.22.1 以上が必要。
+Node.js 26 系（Active LTS）を使う。バージョンは `.nvmrc` と `package.json` の `engines` で指定しており、Vercel も `engines` に従って 26.x でビルドする。
 
 ```sh
 npm ci
