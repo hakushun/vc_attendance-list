@@ -43,3 +43,17 @@ updates:
         exclude-patterns:
           - oxfmt
           - knip
+  # CI のアクションは SHA で固定しているため、Dependabot に更新させないと古い版に留まり続ける
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Tokyo
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - '*'
