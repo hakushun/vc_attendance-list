@@ -9,19 +9,22 @@ on:
 permissions:
   contents: read
 
-# 同じ PR に続けて push したとき、古いコミットの実行を待たずに止める
+# 同じ PR に続けて push したとき、古いコミットの実行を待たずに止める。
+# master への push はコミットごとに別のグループにし、止めない。止めると、そのコミットが CI の結果を持たないまま残るため
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
+# アクションはタグではなくコミットの SHA で指定する。タグは付け替えられるため、改ざんされたリリースが CI で実行されうる。
+# SHA の更新は Dependabot（.github/dependabot.yml の github-actions）に任せる
 jobs:
   # lint・test・build を 1 つのジョブにまとめない。前の段で失敗すると後の段が実行されず、
   # 1 回の実行で失敗の全体が分からないため
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -32,8 +35,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -43,8 +46,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
