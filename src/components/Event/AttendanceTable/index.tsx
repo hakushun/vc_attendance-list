@@ -24,7 +24,7 @@ type Props = {
   roles: RoleItem[];
   practice: PracticeItem;
 };
-export const AttendanceTable: React.FC<Props> = React.memo(
+const AttendanceTableForEvent: React.FC<Props> = React.memo(
   ({
     user,
     event,
@@ -109,4 +109,10 @@ export const AttendanceTable: React.FC<Props> = React.memo(
       />
     );
   },
+);
+
+// イベントを移っても同じコンポーネントが使い回されると、パートの絞り込みやハイライトが前のイベントのまま残り、
+// 同じ人がいれば別のイベントでもハイライトされてしまう。イベントごとに作り直して、これらの状態を初期化する
+export const AttendanceTable: React.FC<Props> = (props) => (
+  <AttendanceTableForEvent key={props.event.id} {...props} />
 );

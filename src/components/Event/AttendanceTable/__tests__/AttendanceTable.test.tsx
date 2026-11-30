@@ -58,17 +58,15 @@ describe('出欠表の操作', () => {
       .map((row) => Array.from(row, (value) => value ?? ''));
   };
 
-  beforeEach(() => {
-    container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
+  const store = initStore();
+  const render = (eventId: string) => {
     act(() => {
       root.render(
-        <Provider store={initStore()}>
+        <Provider store={store}>
           <AttendanceTable
             user={{ id: 'u1', email: 'u1@example.com' }}
             event={{
-              id: 'e1',
+              id: eventId,
               title: '定期演奏会',
               detail: '',
               dates: [{ id: 'd1', day: '2999-12-05', time: '18:00' }],
@@ -87,6 +85,13 @@ describe('出欠表の操作', () => {
         </Provider>,
       );
     });
+  };
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    render('e1');
   });
 
   afterEach(() => {
@@ -122,6 +127,18 @@ describe('出欠表の操作', () => {
       );
       expect(isHighlighted('山田')).toBe(false);
     });
+  });
+
+  it('別のイベントに移ると、ハイライトとパートの絞り込みは引き継がれない', () => {
+    click(getCommentCell('山田'));
+    click(getPartCheckbox('Vn'));
+    expect(isHighlighted('山田')).toBe(true);
+    expect(getRow('佐藤').hidden).toBe(true);
+
+    render('e2');
+    expect(isHighlighted('山田')).toBe(false);
+    expect(getRow('佐藤').hidden).toBe(false);
+    expect(getPartCheckbox('Vn').checked).toBe(false);
   });
 
   describe('備考', () => {
