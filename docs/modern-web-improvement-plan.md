@@ -89,7 +89,7 @@
   - 削除するもの: `role="dialog"`、`aria-modal`、`tabIndex={-1}`、`onKeyDown`、`handleKeydown` の Props
 - CSS
   - `.root` は `dialog` の既定スタイル（中央寄せ、最前面）を使い、背景は `::backdrop` に移す（`rgb(0 0 0 / 80%)`）
-  - `dialog:modal` と `::backdrop` に `overscroll-behavior: contain` を付ける（背景のスクロール防止。未対応ブラウザでは効かないだけなので fallback はない）
+  - `dialog:modal` に `overscroll-behavior: contain`、`::backdrop` に `overflow: hidden; overscroll-behavior: contain` を付ける（背景のスクロール防止。`::backdrop` は既定ではスクロールコンテナではなく、`overflow: hidden` が無いと `overscroll-behavior` が効かない。未対応ブラウザでは効かないだけなので fallback はない）
   - `display` を `dialog` に直接指定しない（閉じた状態を上書きしてしまうため）
 - 削除するもの: `uiParts/Overlay/`、`libs/utils/handleTabDown.ts`、`_app.tsx` の `<div id="overlay" />`、`useModal` / `useDialog` のキー処理とフォーカスを戻す処理、`$z_overlay` / `$z_modal`
 - 注意点
@@ -100,7 +100,7 @@
 
 ### Step 3: 出欠ラジオをネイティブの radio にする
 
-- 各日付で `<input type="radio" name={`attendance-${date.id}`} value="presence" …>` を 5 つ並べ、`<label>` で包む
+- 各日付で ``<input type="radio" name={`attendance-${date.id}`} value="presence" …>`` を 5 つ並べ、`<label>` で包む
   - 〇・× は `aria-label` ではなく、視覚的にだけ隠したテキスト（「出席」「欠席」）を label に入れる
   - input は視覚的にだけ隠し、隣の `<span>` を `:checked + span` と `:focus-visible + span` で装飾して今の見た目を再現する
 - `onChange` で `changeAttendanceItem({ dateId, attendance: e.target.value })` を dispatch する。`id.split('-')` で値を取り出す今の方法をやめる
