@@ -25,11 +25,11 @@ import reducer, {
 import { initialState } from './_initialState';
 
 // Mock Firebase functions
-jest.mock('../../../libs/firebase/firebaseAuth', () => ({
-  signUpWithFirebase: jest.fn(),
-  signInWithFirebase: jest.fn(),
-  signOutWithFirebase: jest.fn(),
-  resetUserPassword: jest.fn(),
+vi.mock('../../../libs/firebase/firebaseAuth', () => ({
+  signUpWithFirebase: vi.fn(),
+  signInWithFirebase: vi.fn(),
+  signOutWithFirebase: vi.fn(),
+  resetUserPassword: vi.fn(),
 }));
 
 // async action
@@ -60,7 +60,7 @@ describe('Async action: sign', () => {
       id: '123456789',
       email: 'sample@sample.com',
     };
-    (signUpWithFirebase as jest.Mock).mockImplementationOnce(async () => Promise.resolve(userdata));
+    vi.mocked(signUpWithFirebase).mockImplementationOnce(async () => Promise.resolve(userdata));
     const payload = {
       email: 'sample@sample.com',
       password: '123456',
@@ -77,7 +77,7 @@ describe('Async action: sign', () => {
       id: '123456789',
       email: 'sample@sample.com',
     };
-    (signInWithFirebase as jest.Mock).mockImplementationOnce(async () => Promise.resolve(userdata));
+    vi.mocked(signInWithFirebase).mockImplementationOnce(async () => Promise.resolve(userdata));
     const payload = {
       email: 'sample@sample.com',
       password: '123456',
@@ -90,7 +90,7 @@ describe('Async action: sign', () => {
     expect(mockStore.getActions()).toEqual(expectedActions);
   });
   it('signOut: success', async () => {
-    (signOutWithFirebase as jest.Mock).mockImplementationOnce(async () => Promise.resolve());
+    vi.mocked(signOutWithFirebase).mockImplementationOnce(async () => Promise.resolve());
     const expectedActions = [
       signOut.async.started(),
       signOut.async.done({ params: undefined, result: undefined }),
@@ -99,7 +99,7 @@ describe('Async action: sign', () => {
     expect(mockStore.getActions()).toEqual(expectedActions);
   });
   it('resetPassword: success', async () => {
-    (resetUserPassword as jest.Mock).mockImplementationOnce(async () => Promise.resolve());
+    vi.mocked(resetUserPassword).mockImplementationOnce(async () => Promise.resolve());
     const payload = {
       email: 'sample@sample.com',
     };

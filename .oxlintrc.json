@@ -261,7 +261,7 @@
         "src/setupTests.ts"
       ],
       "env": {
-        "jest": true
+        "vitest": true
       }
     }
   ]
