@@ -4,10 +4,12 @@
 .root {
   min-width: 375px;
   max-width: 90vw;
-  max-height: 85vh;
+  max-height: 85dvh;
   padding: 20px 16px;
   overflow-y: auto;
   color: mixin.$mainTextColor;
+
+  // dialog 自体は操作する部品ではないため枠を出さない（中の部品には枠が出る）
   outline: none;
   background-color: mixin.$bgColor;
   border: 3px solid mixin.$primaryColor;
