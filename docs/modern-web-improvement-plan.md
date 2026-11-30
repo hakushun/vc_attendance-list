@@ -76,6 +76,9 @@
 - 3.3 の表のとおり `autoComplete` と `spellCheck` を設定する
 - `AttendanceTable/index.module.scss` の `'ture'` を `'true'` に直す（Step 5 で置き換えるまでのつなぎ）
 - 完了条件: Sign Up 画面で Chrome・Safari がパスワードの自動生成を提案し、ログイン画面で保存済みの認証情報が入力候補に出ること
+- 実施結果
+  - `CloseButton` / `SignIn` / `SignUp` に、属性が付いていることを確かめるテストを追加した。React のサーバー描画は `autoComplete` をキャメルケースのまま出すため、大文字小文字を区別せずに照合している
+  - `master` の時点で `exportToExcel.test.ts` が `document is not defined` で落ちている。テスト環境を node にした変更（a2a8301）と、DOM を使うテストを足したパート絞り込み（#53）が別々にマージされたため。Step 1 とは関係しないので別の PR で直す
 
 ### Step 2: モーダルを `<dialog>` に置き換える
 
