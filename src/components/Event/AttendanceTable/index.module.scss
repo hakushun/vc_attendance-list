@@ -195,7 +195,7 @@
   overflow-y: auto;
   font-size: mixin.rem(14);
   color: mixin.$mainTextColor;
-  background-color: mixin.$whiteColor;
+  background-color: #fff;
   border: 1px solid mixin.$mainTextColor;
   border-radius: 3px;
   box-shadow: 0 3px 3px 0 rgb(0 0 0 / 50%);
@@ -215,6 +215,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-inline-size: 0;
+  border: none;
 }
 
 .partFilterLegend {
