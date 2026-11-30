@@ -53,6 +53,8 @@ export const PasswordReset: React.FC<Props> = React.memo(
                 required
                 aria-required
                 name="email"
+                autoComplete="username"
+                spellCheck={false}
                 placeholder="Email Address"
                 disabled={isLoading}
                 className={styles.input}

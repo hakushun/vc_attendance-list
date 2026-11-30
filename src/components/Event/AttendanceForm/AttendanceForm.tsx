@@ -129,7 +129,7 @@ export const AttendanceForm: React.FC<Props> = React.memo(
                   aria-required
                   maxLength={30}
                   placeholder="フルネームを入力下さい"
-                  autoComplete="off"
+                  autoComplete="name"
                   disabled={isLoading}
                   value={attendance.name}
                   className={clsx(styles.input, styles.text)}

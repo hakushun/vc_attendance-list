@@ -34,6 +34,8 @@ export const SignUp: React.FC<Props> = React.memo(
                 required
                 aria-required
                 name="email"
+                autoComplete="username"
+                spellCheck={false}
                 placeholder="Email Address"
                 disabled={isLoading}
                 className={styles.input}
@@ -53,6 +55,7 @@ export const SignUp: React.FC<Props> = React.memo(
                 aria-required
                 minLength={6}
                 name="new-password"
+                autoComplete="new-password"
                 placeholder="Password"
                 disabled={isLoading}
                 className={styles.input}

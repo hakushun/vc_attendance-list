@@ -55,6 +55,8 @@ export const SignIn: React.FC<Props> = React.memo(
                 required
                 aria-required
                 name="email"
+                autoComplete="username"
+                spellCheck={false}
                 placeholder="Email Address"
                 disabled={isLoading}
                 className={styles.input}
