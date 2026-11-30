@@ -20,6 +20,14 @@ updates:
     # マイナー・パッチは本番依存と開発依存ごとに 1 つの PR にまとめ、PR の数を抑える。
     # メジャーは破壊的変更の確認が必要なため、グループにせずパッケージごとの PR にする
     groups:
+      # 例外として stylelint 関連のメジャーは 1 つの PR にまとめる。stylelint-config-standard-scss は peer で
+      # stylelint を単一メジャーに固定しているため、パッケージごとの PR では npm install が ERESOLVE で必ず失敗する。
+      # グループは上から順に照合されるので、development-minor-and-patch より前に置く
+      stylelint-major:
+        patterns:
+          - stylelint*
+        update-types:
+          - major
       production-minor-and-patch:
         dependency-type: production
         update-types:
