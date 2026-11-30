@@ -82,8 +82,10 @@
 ### Step 2: モーダルを `<dialog>` に置き換える
 
 - `uiParts/Modal` を `<dialog>` ベースに書き直す
-  - マウントされたら ref コールバックで `showModal()` を呼ぶ。開閉状態は Redux のまま、開いているときだけ描画する今の形を保つ
+  - `<dialog>` は常に描画し、Redux の開閉状態（`isOpen`）が変わったら `useEffect` で `showModal()` / `close()` を呼ぶ。中身は開いている間だけ描画する
+    - 当初は「開いているときだけ描画し、マウント時に `showModal()` を呼ぶ」予定だった。しかしその形だと、閉じるときに dialog が DOM から外されるだけで `close()` が呼ばれず、ブラウザがフォーカスを元の要素へ戻さない
   - `onClose` で Redux の閉じるアクションを dispatch する。Esc と戻るジェスチャーによる閉じる操作はブラウザに任せる
+    - `close` イベントは Redux から閉じたときにも発火するため、`useModal` / `useDialog` の閉じる処理は反転（toggle）ではなく閉じる専用（`false` を渡す）にする
   - Props に `labelledBy` を足し、呼び出し側の見出しの id（`useId()`）を `aria-labelledby` に渡す。`Dialog` はタイトルの `div` に id を振る
   - 削除するもの: `role="dialog"`、`aria-modal`、`tabIndex={-1}`、`onKeyDown`、`handleKeydown` の Props
 - CSS
@@ -96,6 +98,10 @@
   - jsdom は `showModal()` を実装していない可能性がある。モーダルを描画するテストを書く場合は `setupTests.ts` でスタブする（現状そのようなテストはない）
 - コメント: `closedby="any"` を使わない理由（2. 決定事項）をコードに残す
 - 完了条件: 3 つのモーダルすべてで、Esc で閉じる・Tab が中に留まる・閉じたら元の位置にフォーカスが戻る・背景が読み上げられない、を確認できること
+- 実施結果
+  - 注意点の 1 つ目（戻り先が無い場合）は、`close` イベントの時点でフォーカスが `body` に落ちていれば `#main` に移す形で対応した。戻り先がある場合はブラウザの既定のまま
+  - モーダルを描画するテストは `renderToStaticMarkup` で書いたため、`showModal()` のスタブは不要だった（effect が動かない）
+  - `Heading` に `id` を渡せるようにした
 
 ### Step 3: 出欠ラジオをネイティブの radio にする
 

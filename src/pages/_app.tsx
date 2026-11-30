@@ -32,12 +32,9 @@ function AppContent({ Component, pageProps }: AppProps): React.ReactElement {
   }, []);
 
   return (
-    <>
-      <Layout>
-        <Component {...pageProps} />
-      </Layout>
-      <div id="overlay" />
-    </>
+    <Layout>
+      <Component {...pageProps} />
+    </Layout>
   );
 }
 

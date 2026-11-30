@@ -13,7 +13,7 @@ export const SignIn: React.FC = React.memo(() => {
     handleSignIn,
     handleResetPassword,
   } = useSign();
-  const { modalRef, passwordResetIsShown, handleTogglePasswordReset, handleKeydown } = useModal();
+  const { passwordResetIsShown, handleTogglePasswordReset, handleClosePasswordReset } = useModal();
 
   return (
     <Presentational
@@ -24,10 +24,9 @@ export const SignIn: React.FC = React.memo(() => {
       handleChangeResetForm={handleChangeResetForm}
       handleSignIn={handleSignIn}
       handleResetPassword={handleResetPassword}
-      modalRef={modalRef}
       passwordResetIsShown={passwordResetIsShown}
       handleTogglePasswordReset={handleTogglePasswordReset}
-      handleKeydown={handleKeydown}
+      handleClosePasswordReset={handleClosePasswordReset}
     />
   );
 });

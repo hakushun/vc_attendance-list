@@ -14,10 +14,9 @@ describe('SignIn', () => {
       handleChangeResetForm={() => {}}
       handleSignIn={async () => {}}
       handleResetPassword={async () => {}}
-      modalRef={{ current: null }}
       passwordResetIsShown={false}
       handleTogglePasswordReset={() => {}}
-      handleKeydown={() => {}}
+      handleClosePasswordReset={() => {}}
     />,
   );
 

@@ -1,15 +1,26 @@
 @use '../../../styles/mixin' as mixin;
 
+// 中央寄せと最前面への表示は dialog:modal の既定（position: fixed; inset: 0; margin: auto）に任せるため、position と z-index は指定しない
 .root {
-  position: relative;
-  z-index: mixin.$z_modal;
   min-width: 375px;
   max-width: 90vw;
   max-height: 85vh;
   padding: 20px 16px;
   overflow-y: auto;
+  color: mixin.$mainTextColor;
   outline: none;
   background-color: mixin.$bgColor;
   border: 3px solid mixin.$primaryColor;
   border-radius: 5px;
+
+  &:modal {
+    overscroll-behavior: contain;
+  }
+
+  // ::backdrop は既定ではスクロールコンテナではなく、overflow: hidden が無いと overscroll-behavior が効かない
+  &::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(0 0 0 / 80%);
+  }
 }

@@ -1,4 +1,3 @@
-import type { MutableRefObject } from 'react';
 import React from 'react';
 import { isSignFormInvalid } from '../../libs/utils/isSignFormInvalid';
 import { Badge } from '../uiParts/Badge';
@@ -18,10 +17,9 @@ type Props = {
   handleChangeResetForm: (_e: React.ChangeEvent<HTMLInputElement>) => void;
   handleSignIn: (_e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => Promise<void>;
   handleResetPassword: (_e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => Promise<void>;
-  modalRef: MutableRefObject<HTMLElement | null>;
   passwordResetIsShown: boolean;
   handleTogglePasswordReset: () => void;
-  handleKeydown: (_e: React.KeyboardEvent<HTMLElement>) => void;
+  handleClosePasswordReset: () => void;
 };
 export const SignIn: React.FC<Props> = React.memo(
   ({
@@ -32,10 +30,9 @@ export const SignIn: React.FC<Props> = React.memo(
     handleChangeResetForm,
     handleSignIn,
     handleResetPassword,
-    modalRef,
     passwordResetIsShown,
     handleTogglePasswordReset,
-    handleKeydown,
+    handleClosePasswordReset,
   }) => {
     return (
       <Sectioning id="signin_form">
@@ -101,17 +98,14 @@ export const SignIn: React.FC<Props> = React.memo(
             パスワードリセット
           </button>
         </div>
-        {passwordResetIsShown && (
-          <PasswordReset
-            resetForm={resetForm}
-            isLoading={isLoading}
-            handleChange={handleChangeResetForm}
-            handleResetPassword={handleResetPassword}
-            modalRef={modalRef}
-            handleTogglePasswordReset={handleTogglePasswordReset}
-            handleKeydown={handleKeydown}
-          />
-        )}
+        <PasswordReset
+          resetForm={resetForm}
+          isLoading={isLoading}
+          handleChange={handleChangeResetForm}
+          handleResetPassword={handleResetPassword}
+          isOpen={passwordResetIsShown}
+          handleClosePasswordReset={handleClosePasswordReset}
+        />
       </Sectioning>
     );
   },
