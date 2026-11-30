@@ -170,7 +170,8 @@ export const AttendanceTable: React.FC<Props> = React.memo(
               {attendances.map((attendance) => {
                 const isHighlighted = highlightedUserIds.has(attendance.userId);
                 return (
-                  // 行を描画しない方式だと、DOM に直接付けている列の非表示が再表示時に失われるため hidden で隠す
+                  // 行を描画しない方式だと、DOM に直接付けている列の非表示が再表示時に失われるため hidden で隠す。
+                  // ハイライトはマウス専用の補助機能とし、キーボード用の切り替えボタンは置かない（名前の横にアイコンを並べると名前が読みにくくなるため）
                   <tr
                     key={attendance.userId}
                     hidden={!isPartShown(attendance.part, selectedPartNames)}
@@ -181,18 +182,6 @@ export const AttendanceTable: React.FC<Props> = React.memo(
                       {attendance.part}
                     </td>
                     <td className={clsx(styles.cell, styles.body, styles.stickyName)}>
-                      {/* export はセルの文字列をそのまま書き出すため、☆ / ★ は CSS で表示してボタンの中身は空にする */}
-                      <button
-                        type="button"
-                        className={styles.highlightToggle}
-                        aria-pressed={isHighlighted}
-                        aria-label={`${attendance.name}の行を強調`}
-                        onClick={(e) => {
-                          // 行のクリックでも切り替えるため、二重に切り替わらないよう行に伝えない
-                          e.stopPropagation();
-                          handleToggleHighlight(attendance.userId);
-                        }}
-                      />
                       {user?.id === attendance.userId ? (
                         <button
                           type="button"

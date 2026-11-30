@@ -115,28 +115,6 @@
     }
   }
 
-  .highlightToggle {
-    padding: 0 2px;
-    margin-right: 2px;
-    color: mixin.$quaternaryColor;
-    border: 2px solid transparent;
-    border-radius: 3px;
-
-    &::before {
-      content: '☆';
-    }
-
-    &[aria-pressed='true']::before {
-      content: '★';
-    }
-
-    &:hover,
-    &:focus-visible {
-      background-color: color.adjust(mixin.$bgColor, $lightness: -20%);
-      border-color: mixin.$mainTextColor;
-    }
-  }
-
   // 備考は popover で最前面に出す。位置を DOM のセルに縛られないため、以前の矢印（::after）は向きが合わなくなるので付けない
   .remark {
     width: max-content;

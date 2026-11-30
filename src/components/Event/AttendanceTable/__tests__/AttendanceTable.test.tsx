@@ -38,8 +38,10 @@ describe('出欠表の操作', () => {
     Array.from(container.querySelectorAll('tbody tr')).find((tr) =>
       tr.textContent?.includes(name),
     ) as HTMLTableRowElement;
-  const getToggle = (name: string) =>
-    container.querySelector<HTMLButtonElement>(`button[aria-label="${name}の行を強調"]`)!;
+  const getCommentCell = (name: string) => {
+    const { cells } = getRow(name);
+    return cells[cells.length - 2];
+  };
   const isHighlighted = (name: string) => /highlighted/.test(getRow(name).className);
   const click = (element: Element) => {
     act(() => {
@@ -93,27 +95,17 @@ describe('出欠表の操作', () => {
   });
 
   describe('行のハイライト', () => {
-    it('☆ のボタンを押すと押された状態になり、行がハイライトされる。もう一度押すと元に戻る', () => {
-      expect(getToggle('山田').getAttribute('aria-pressed')).toBe('false');
-
-      click(getToggle('山田'));
-      expect(getToggle('山田').getAttribute('aria-pressed')).toBe('true');
+    it('行を押すとハイライトされ、もう一度押すと元に戻る', () => {
+      click(getCommentCell('山田'));
       expect(isHighlighted('山田')).toBe(true);
       expect(isHighlighted('佐藤')).toBe(false);
 
-      click(getToggle('山田'));
-      expect(getToggle('山田').getAttribute('aria-pressed')).toBe('false');
+      click(getCommentCell('山田'));
       expect(isHighlighted('山田')).toBe(false);
     });
 
-    it('行のどこを押しても切り替わり、☆ のボタンの状態も連動する', () => {
-      click(getRow('佐藤').cells[getRow('佐藤').cells.length - 1]);
-      expect(isHighlighted('佐藤')).toBe(true);
-      expect(getToggle('佐藤').getAttribute('aria-pressed')).toBe('true');
-    });
-
     it('パートの絞り込みで行を隠してから戻しても、ハイライトが残る', () => {
-      click(getToggle('山田'));
+      click(getCommentCell('山田'));
       click(getPartCheckbox('Va'));
       expect(getRow('山田').hidden).toBe(true);
 
@@ -125,7 +117,7 @@ describe('出欠表の操作', () => {
     it('自分の名前（編集用のボタン）を押しても、ハイライトは切り替わらない', () => {
       click(
         Array.from(getRow('山田').querySelectorAll('button')).find(
-          (b) => b.textContent === '山田',
+          (button) => button.textContent === '山田',
         )!,
       );
       expect(isHighlighted('山田')).toBe(false);
@@ -147,7 +139,7 @@ describe('出欠表の操作', () => {
     });
   });
 
-  it('export の内容は、ハイライトの印や備考の popover に左右されず、セルの文字だけになる', () => {
+  it('export の内容は、ハイライトや備考の popover に左右されず、変更前と同じセルの文字になる', () => {
     const expected = [
       ['export', '全列表示', '', '列の非表示'],
       ['パート', '名前', '乗り番', '2999-12-05(木)18:00', 'コメント', '区分'],
@@ -156,7 +148,7 @@ describe('出欠表の操作', () => {
     ];
     expect(exportRows()).toEqual(expected);
 
-    click(getToggle('山田'));
+    click(getCommentCell('山田'));
     expect(exportRows()).toEqual(expected);
   });
 });
