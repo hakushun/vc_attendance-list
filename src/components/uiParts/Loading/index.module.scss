@@ -1,10 +1,10 @@
-@use 'sass:color';
 @use '../../../styles/mixin' as mixin;
 
-// 円弧は背景とのコントラストを 3:1 以上にするため濃い色にする（$primaryColor は背景に対して約 1.7:1 しかない）
+// 円弧は背景とのコントラストを 3:1 以上にするため濃い色にする（$primaryColor は背景に対して約 1.7:1 しかない）。
+// 土台は背景と見分けられるよう、明るくせずに $primaryColor のまま使う（円弧とは約 4.2:1）
 .root {
   --spinner-color: #{mixin.$quaternaryColor};
-  --track-color: #{color.adjust(mixin.$primaryColor, $lightness: 30%)};
+  --track-color: #{mixin.$primaryColor};
   --size: 56px;
   --thickness: 6px;
   --duration: 1s;
