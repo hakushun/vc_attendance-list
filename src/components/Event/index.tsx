@@ -90,6 +90,7 @@ export const Event: React.FC<Props> = React.memo(({ eventId }) => {
         user={user}
         event={targetEvent}
         attendances={attendances}
+        parts={parts}
         isLoading={attendanceIsLoading}
         handleFocusPractice={handleFocusPractice}
         programs={programs}
