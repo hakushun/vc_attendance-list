@@ -1,81 +1,57 @@
+@use '../../../styles/mixin' as mixin;
+
+// 円弧は背景とのコントラストを 3:1 以上にするため濃い色にする（$primaryColor は背景に対して約 1.7:1 しかない）。
+// 土台は背景と見分けられるよう、明るくせずに $primaryColor のまま使う（円弧とは約 4.2:1）
 .root {
-  position: relative;
-  width: 1em;
-  height: 1em;
+  --spinner-color: #{mixin.$quaternaryColor};
+  --track-color: #{mixin.$primaryColor};
+  --size: 56px;
+  --thickness: 6px;
+  --duration: 1s;
+
+  display: block;
+  width: var(--size);
+  height: var(--size);
   margin: 100px auto;
-  font-size: 26px;
-  text-indent: -9999em;
+  appearance: none;
+  background: conic-gradient(var(--spinner-color) 0 25%, var(--track-color) 0);
+  border: 0;
   border-radius: 50%;
-  transform: translateZ(0);
-  animation: load5 1.1s infinite ease;
-}
 
-@keyframes load5 {
-  0%,
-  100% {
-    box-shadow: 0 -2.6em 0 0 #33f, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #99f, -1.8em -1.8em 0 0 #66f;
+  // 中を抜いてリングにする。background-clip: border-area は Firefox が未対応で代替が要るため、どのブラウザでも mask で描く
+  mask-image: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--thickness)),
+    #000 calc(100% - var(--thickness))
+  );
+  animation: spin var(--duration) linear infinite;
+
+  // 各ブラウザが描く既定の進捗バーを消す。他のブラウザ用の擬似要素が同じセレクタ一覧にあるとルールごと捨てられるため、ブラウザごとに分ける
+  &::-webkit-progress-bar,
+  &::-webkit-progress-value {
+    background: none;
   }
 
-  12.5% {
-    box-shadow: 0 -2.6em 0 0 #66f, 1.8em -1.8em 0 0 #33f, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #99f;
+  &::-moz-progress-bar {
+    background: none;
   }
 
-  25% {
-    box-shadow: 0 -2.6em 0 0 #99f, 1.8em -1.8em 0 0 #66f, 2.5em 0 0 0 #33f, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #ccf;
+  // 止めると処理中であることが伝わらないため、止めずに遅くする
+  @media (prefers-reduced-motion: reduce) {
+    --duration: 6s;
   }
 
-  37.5% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #99f, 2.5em 0 0 0 #66f, 1.75em 1.75em 0 0 #33f, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #ccf;
-  }
+  // 強制カラーモードはグラデーションを消してしまうため、システムカラーで描き直す
+  @media (forced-colors: active) {
+    --spinner-color: CanvasText;
+    --track-color: Canvas;
 
-  50% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #99f, 1.75em 1.75em 0 0 #66f, 0 2.5em 0 0 #33f, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #ccf;
-  }
-
-  62.5% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #99f, 0 2.5em 0 0 #66f, -1.8em 1.8em 0 0 #33f, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #ccf;
-  }
-
-  75% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #99f, -1.8em 1.8em 0 0 #66f, -2.6em 0 0 0 #33f, -1.8em -1.8em 0 0 #ccf;
-  }
-
-  87.5% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #99f, -2.6em 0 0 0 #66f, -1.8em -1.8em 0 0 #33f;
+    forced-color-adjust: none;
   }
 }
 
-@keyframes load5 {
-  0%,
-  100% {
-    box-shadow: 0 -2.6em 0 0 #33f, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #99f, -1.8em -1.8em 0 0 #66f;
-  }
-
-  12.5% {
-    box-shadow: 0 -2.6em 0 0 #66f, 1.8em -1.8em 0 0 #33f, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #99f;
-  }
-
-  25% {
-    box-shadow: 0 -2.6em 0 0 #99f, 1.8em -1.8em 0 0 #66f, 2.5em 0 0 0 #33f, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #ccf;
-  }
-
-  37.5% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #99f, 2.5em 0 0 0 #66f, 1.75em 1.75em 0 0 #33f, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #ccf;
-  }
-
-  50% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #99f, 1.75em 1.75em 0 0 #66f, 0 2.5em 0 0 #33f, -1.8em 1.8em 0 0 #ccf, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #ccf;
-  }
-
-  62.5% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #99f, 0 2.5em 0 0 #66f, -1.8em 1.8em 0 0 #33f, -2.6em 0 0 0 #ccf, -1.8em -1.8em 0 0 #ccf;
-  }
-
-  75% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #99f, -1.8em 1.8em 0 0 #66f, -2.6em 0 0 0 #33f, -1.8em -1.8em 0 0 #ccf;
-  }
-
-  87.5% {
-    box-shadow: 0 -2.6em 0 0 #ccf, 1.8em -1.8em 0 0 #ccf, 2.5em 0 0 0 #ccf, 1.75em 1.75em 0 0 #ccf, 0 2.5em 0 0 #ccf, -1.8em 1.8em 0 0 #99f, -2.6em 0 0 0 #66f, -1.8em -1.8em 0 0 #33f;
+@keyframes spin {
+  to {
+    rotate: 1turn;
   }
 }
