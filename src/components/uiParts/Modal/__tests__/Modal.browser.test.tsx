@@ -111,7 +111,8 @@ describe('Modal（実ブラウザ）', () => {
 
     await userEvent.keyboard('{Escape}');
     await expect.poll(() => getDialog().open).toBe(false);
-    expect(handleClose).toHaveBeenCalledTimes(1);
+    // close イベントは閉じたあと別のタスクで届くため、open が false になった時点ではまだ伝わっていないことがある
+    await expect.poll(() => handleClose.mock.calls.length).toBe(1);
   });
 
   it.each([
