@@ -95,6 +95,14 @@ describe('Modal の開閉', () => {
     expect(document.activeElement).toBe(document.getElementById('main'));
   });
 
+  it('閉じたときにフォーカスが dialog の中に残っている場合（WebKit で戻り先が無いとき）も、main にフォーカスを移す', () => {
+    render(true);
+    getDialog().querySelector<HTMLButtonElement>('button[aria-label="閉じる"]')!.focus();
+    getDialog().removeAttribute('open');
+    fireClose();
+    expect(document.activeElement).toBe(document.getElementById('main'));
+  });
+
   it('閉じたときにフォーカスの戻り先がある場合は、そこから動かさない', () => {
     const opener = document.createElement('button');
     document.body.appendChild(opener);

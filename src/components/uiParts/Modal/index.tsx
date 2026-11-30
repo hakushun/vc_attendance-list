@@ -24,9 +24,14 @@ export const Modal: React.FC<Props> = ({ isOpen, labelledBy, handleClose, childr
 
   const handleDialogClose = () => {
     // close イベントは close() のあと非同期に届くため、その間に開き直していたら新しく開いた状態を閉じないよう無視する
-    if (dialogRef.current?.open) return;
-    // 開く前にフォーカスしていたボタンが disabled になるなどして戻り先が無いと body に落ち、Tab が先頭からになるため main に移す
-    if (document.activeElement === document.body) document.getElementById('main')?.focus();
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    // 開く前にフォーカスしていたボタンが disabled になるなどして戻り先が無いと、Chrome は body に落とし、
+    // WebKit は dialog の中に残す（このあと中身を消すと body に落ちる）。どちらも Tab が先頭からになるため main に移す
+    const active = document.activeElement;
+    if (!active || active === document.body || dialog.contains(active)) {
+      document.getElementById('main')?.focus();
+    }
     // Esc や戻るジェスチャーで閉じたときに Redux の状態を合わせる
     handleClose();
   };

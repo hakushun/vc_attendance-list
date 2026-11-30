@@ -94,7 +94,14 @@ export const SignIn: React.FC<Props> = React.memo(
         </div>
         <div className={styles.wrapper}>
           パスワードを忘れた方はこちら
-          <button type="button" className={styles.resetButton} onClick={handleTogglePasswordReset}>
+          <button
+            type="button"
+            className={styles.resetButton}
+            onClick={(e) => {
+              // Safari はクリックしたボタンにフォーカスを移さず、モーダルを閉じたときの戻り先にならないため自分でフォーカスする
+              e.currentTarget.focus();
+              handleTogglePasswordReset();
+            }}>
             パスワードリセット
           </button>
         </div>
