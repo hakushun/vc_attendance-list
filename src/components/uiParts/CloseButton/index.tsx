@@ -6,8 +6,9 @@ type Props = {
 };
 export const CloseButton: React.FC<Props> = ({ handleToggle }) => {
   return (
-    <button type="button" className={styles.root} onClick={handleToggle}>
+    <button type="button" aria-label="閉じる" className={styles.root} onClick={handleToggle}>
       <svg
+        aria-hidden="true"
         xmlns="http://www.w3.org/2000/svg"
         width="24"
         height="24"
