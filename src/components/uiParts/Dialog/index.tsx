@@ -3,17 +3,13 @@ import { useDialog } from '../../../hooks/useDialog';
 import { Dialog as Presentational } from './Dialog';
 
 export const Dialog: React.FC = () => {
-  const { dialogRef, dialogIsOpened, dialogMessage, handleToggleDialog, handleKeydown } =
-    useDialog();
-
-  if (!dialogIsOpened) return null;
+  const { dialogIsOpened, dialogMessage, handleCloseDialog } = useDialog();
 
   return (
     <Presentational
-      dialogRef={dialogRef}
+      dialogIsOpened={dialogIsOpened}
       dialogMessage={dialogMessage}
-      handleToggleDialog={handleToggleDialog}
-      handleKeydown={handleKeydown}
+      handleCloseDialog={handleCloseDialog}
     />
   );
 };

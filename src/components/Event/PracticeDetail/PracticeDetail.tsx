@@ -1,5 +1,4 @@
-import type { MutableRefObject } from 'react';
-import React from 'react';
+import React, { useId } from 'react';
 import type { Attendance } from '../../../redux/modules/app/attendance';
 import type { PracticeItem } from '../../../redux/modules/domain/practice';
 import { Heading } from '../../uiParts/Heading';
@@ -19,9 +18,8 @@ type Props = {
     undecided: Attendance[];
     absence: Attendance[];
   };
-  modalRef: MutableRefObject<HTMLElement | null>;
-  handleTogglePracticeModal: () => void;
-  handleKeydown: (_e: React.KeyboardEvent<HTMLElement>) => void;
+  isOpen: boolean;
+  handleClosePracticeModal: () => void;
   titleDate: string;
   titleDayOfTheWeek: string;
   url: string | undefined;
@@ -32,21 +30,19 @@ export const PracticeDetail: React.FC<Props> = React.memo(
     practice,
     dateId,
     breakdownAttendances,
-    modalRef,
-    handleTogglePracticeModal,
-    handleKeydown,
+    isOpen,
+    handleClosePracticeModal,
     titleDate,
     titleDayOfTheWeek,
     url,
     content,
   }) => {
+    const headingId = useId();
+
     return (
-      <Modal
-        modalRef={modalRef}
-        handleToggle={handleTogglePracticeModal}
-        handleKeydown={handleKeydown}>
+      <Modal isOpen={isOpen} labelledBy={headingId} handleClose={handleClosePracticeModal}>
         <div className={styles.root}>
-          <Heading level={3} label={`${titleDate}${titleDayOfTheWeek}の詳細`} />
+          <Heading level={3} label={`${titleDate}${titleDayOfTheWeek}の詳細`} id={headingId} />
           <dl className={styles.list}>
             <div className={styles.item}>
               <dt className={styles.term}>施設1</dt>
@@ -117,11 +113,7 @@ export const PracticeDetail: React.FC<Props> = React.memo(
               </dd>
             </div>
           </dl>
-          <SecondaryButton
-            label="閉じる"
-            disabled={false}
-            handleClick={handleTogglePracticeModal}
-          />
+          <SecondaryButton label="閉じる" disabled={false} handleClick={handleClosePracticeModal} />
         </div>
       </Modal>
     );

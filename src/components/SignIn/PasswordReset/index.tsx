@@ -1,5 +1,4 @@
-import type { MutableRefObject } from 'react';
-import React from 'react';
+import React, { useId } from 'react';
 import { isEmail } from '../../../libs/utils/isEmail';
 import { Badge } from '../../uiParts/Badge';
 import { Heading } from '../../uiParts/Heading';
@@ -12,9 +11,8 @@ type Props = {
   resetForm: { email: string };
   isLoading: boolean;
   handleChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;
-  modalRef: MutableRefObject<HTMLElement | null>;
-  handleTogglePasswordReset: () => void;
-  handleKeydown: (_e: React.KeyboardEvent<HTMLElement>) => void;
+  isOpen: boolean;
+  handleClosePasswordReset: () => void;
   handleResetPassword: (_e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => Promise<void>;
 };
 export const PasswordReset: React.FC<Props> = React.memo(
@@ -22,20 +20,18 @@ export const PasswordReset: React.FC<Props> = React.memo(
     resetForm,
     isLoading,
     handleChange,
-    modalRef,
-    handleTogglePasswordReset,
-    handleKeydown,
+    isOpen,
+    handleClosePasswordReset,
     handleResetPassword,
   }) => {
+    const headingId = useId();
+
     return (
-      <Modal
-        modalRef={modalRef}
-        handleToggle={handleTogglePasswordReset}
-        handleKeydown={handleKeydown}>
+      <Modal isOpen={isOpen} labelledBy={headingId} handleClose={handleClosePasswordReset}>
         <form className={styles.form}>
           <fieldset>
             <legend>
-              <Heading level={3} label="パスワードリセットフォーム" />
+              <Heading level={3} label="パスワードリセットフォーム" id={headingId} />
             </legend>
             <p className={styles.annotation}>
               登録いただいたメールアドレスを入力ください
@@ -72,7 +68,7 @@ export const PasswordReset: React.FC<Props> = React.memo(
           <SecondaryButton
             label="キャンセル"
             disabled={isLoading}
-            handleClick={handleTogglePasswordReset}
+            handleClick={handleClosePasswordReset}
           />
         </form>
       </Modal>

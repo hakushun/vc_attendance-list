@@ -141,7 +141,11 @@ export const AttendanceTable: React.FC<Props> = React.memo(
                       <button
                         type="button"
                         className={styles.action}
-                        onClick={() => handleFocusPractice(date.id)}>
+                        onClick={(e) => {
+                          // Safari はクリックしたボタンにフォーカスを移さず、練習詳細を閉じたときの戻り先にならないため自分でフォーカスする
+                          e.currentTarget.focus();
+                          handleFocusPractice(date.id);
+                        }}>
                         <div>
                           {date.day}
                           {getDayOfTheWeek(date.day)}

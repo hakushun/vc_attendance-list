@@ -21,7 +21,7 @@ type Props = {
 };
 export const PracticeDetail: React.FC<Props> = React.memo(
   ({ event, practice, dateId, breakdownAttendances }) => {
-    const { modalRef, practiceModalIsShown, handleTogglePracticeModal, handleKeydown } = useModal();
+    const { practiceModalIsShown, handleClosePracticeModal } = useModal();
 
     const titleDate = useMemo(
       () => getStringDate(event.dates.find((date) => date.id === dateId)?.day),
@@ -40,16 +40,13 @@ export const PracticeDetail: React.FC<Props> = React.memo(
       [dateId, practice.remarks],
     );
 
-    if (!practiceModalIsShown) return null;
-
     return (
       <Presentational
         practice={practice}
         dateId={dateId}
         breakdownAttendances={breakdownAttendances}
-        modalRef={modalRef}
-        handleTogglePracticeModal={handleTogglePracticeModal}
-        handleKeydown={handleKeydown}
+        isOpen={practiceModalIsShown}
+        handleClosePracticeModal={handleClosePracticeModal}
         titleDate={titleDate}
         titleDayOfTheWeek={titleDayOfTheWeek}
         url={url}
