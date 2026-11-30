@@ -7,7 +7,6 @@ import { getRoleValue } from '../../../libs/utils/getRoleValue';
 import { isPartShown } from '../../../libs/utils/getSelectedPartNames';
 import { hideColumns } from '../../../libs/utils/hideColumns';
 import { showAllColumns } from '../../../libs/utils/showAllColumns';
-import { toggleAttendanceRemark } from '../../../libs/utils/toggleAttendanceRemark';
 import { exportToExcel } from '../../../libs/xlsx/exportToExcel';
 import type { Attendance } from '../../../redux/modules/app/attendance';
 import type { Event } from '../../../redux/modules/app/event';
@@ -30,6 +29,8 @@ type Props = {
   selectedPartNames: string[];
   handleTogglePart: (_e: React.ChangeEvent<HTMLInputElement>) => void;
   handleShowAllParts: () => void;
+  highlightedUserIds: ReadonlySet<string>;
+  handleToggleHighlight: (_userId: string) => void;
   handleFocusPractice: (_id: string) => void;
   programs: ProgramItem[];
   roles: RoleItem[];
@@ -50,6 +51,8 @@ export const AttendanceTable: React.FC<Props> = React.memo(
     selectedPartNames,
     handleTogglePart,
     handleShowAllParts,
+    highlightedUserIds,
+    handleToggleHighlight,
     handleFocusPractice,
     programs,
     roles,
@@ -59,6 +62,7 @@ export const AttendanceTable: React.FC<Props> = React.memo(
     handleFocusProgram,
   }) => {
     const partFilterId = useId();
+    const remarkIdPrefix = useId();
     const selectedCount = selectedPartNames.length;
 
     return (
@@ -163,60 +167,83 @@ export const AttendanceTable: React.FC<Props> = React.memo(
               </tr>
             </thead>
             <tbody>
-              {attendances.map((attendance) => (
-                // 行を描画しない方式だと、DOM に直接付けている列の非表示やハイライトが再表示時に失われるため hidden で隠す
-                <tr
-                  key={attendance.userId}
-                  hidden={!isPartShown(attendance.part, selectedPartNames)}
-                  onClick={(e) => e.currentTarget.classList.toggle('highlight')}>
-                  <td className={clsx(styles.cell, styles.body, styles.narrow, styles.stickyPart)}>
-                    {attendance.part}
-                  </td>
-                  <td className={clsx(styles.cell, styles.body, styles.stickyName)}>
-                    {user?.id === attendance.userId ? (
+              {attendances.map((attendance) => {
+                const isHighlighted = highlightedUserIds.has(attendance.userId);
+                return (
+                  // 行を描画しない方式だと、DOM に直接付けている列の非表示が再表示時に失われるため hidden で隠す
+                  <tr
+                    key={attendance.userId}
+                    hidden={!isPartShown(attendance.part, selectedPartNames)}
+                    className={clsx(isHighlighted && styles.highlighted)}
+                    onClick={() => handleToggleHighlight(attendance.userId)}>
+                    <td
+                      className={clsx(styles.cell, styles.body, styles.narrow, styles.stickyPart)}>
+                      {attendance.part}
+                    </td>
+                    <td className={clsx(styles.cell, styles.body, styles.stickyName)}>
+                      {/* export はセルの文字列をそのまま書き出すため、☆ / ★ は CSS で表示してボタンの中身は空にする */}
                       <button
                         type="button"
-                        className={styles.action}
-                        onClick={(e) => handleFocusAttendance(e, attendance)}>
-                        {attendance.name}
-                      </button>
-                    ) : (
-                      attendance.name
-                    )}
-                  </td>
-                  <td className={clsx(styles.cell, styles.body)}>
-                    {getRoleValue(roles, attendance.userId, selectedId)}
-                  </td>
-                  {attendance.attendances.map((item) => (
-                    <td
-                      key={item.dateId}
-                      className={clsx(styles.cell, styles.body, styles.medium)}
-                      data-columns={item.dateId}>
-                      {item.remark ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={toggleAttendanceRemark}
-                            className={styles.action}>
-                            {convertAttendance(item.attendance)}
-                          </button>
-                          <div className={styles.remark} data-type="remark" data-is-shown="false">
-                            {item.remark}
-                          </div>
-                        </>
+                        className={styles.highlightToggle}
+                        aria-pressed={isHighlighted}
+                        aria-label={`${attendance.name}の行を強調`}
+                        onClick={(e) => {
+                          // 行のクリックでも切り替えるため、二重に切り替わらないよう行に伝えない
+                          e.stopPropagation();
+                          handleToggleHighlight(attendance.userId);
+                        }}
+                      />
+                      {user?.id === attendance.userId ? (
+                        <button
+                          type="button"
+                          className={styles.action}
+                          onClick={(e) => handleFocusAttendance(e, attendance)}>
+                          {attendance.name}
+                        </button>
                       ) : (
-                        convertAttendance(item.attendance)
+                        attendance.name
                       )}
                     </td>
-                  ))}
-                  <td className={clsx(styles.cell, styles.body, styles.wide)}>
-                    {attendance.comment}
-                  </td>
-                  <td className={clsx(styles.cell, styles.body, styles.narrow)}>
-                    {convertOccuoation(attendance.occupation)}
-                  </td>
-                </tr>
-              ))}
+                    <td className={clsx(styles.cell, styles.body)}>
+                      {getRoleValue(roles, attendance.userId, selectedId)}
+                    </td>
+                    {attendance.attendances.map((item) => {
+                      const remarkId = `${remarkIdPrefix}-${attendance.userId}-${item.dateId}`;
+                      return (
+                        <td
+                          key={item.dateId}
+                          className={clsx(styles.cell, styles.body, styles.medium)}
+                          data-columns={item.dateId}>
+                          {item.remark ? (
+                            <>
+                              <button
+                                type="button"
+                                popoverTarget={remarkId}
+                                className={styles.action}
+                                // 備考を開くだけで行のハイライトが切り替わらないよう、行に伝えない
+                                onClick={(e) => e.stopPropagation()}>
+                                {convertAttendance(item.attendance)}
+                              </button>
+                              {/* export はセルの文字列を書き出し、備考も出欠の記号に続けて出力している。table の外に出すと export の内容が変わるため、セルの中に置く */}
+                              <div id={remarkId} popover="auto" className={styles.remark}>
+                                {item.remark}
+                              </div>
+                            </>
+                          ) : (
+                            convertAttendance(item.attendance)
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className={clsx(styles.cell, styles.body, styles.wide)}>
+                      {attendance.comment}
+                    </td>
+                    <td className={clsx(styles.cell, styles.body, styles.narrow)}>
+                      {convertOccuoation(attendance.occupation)}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
