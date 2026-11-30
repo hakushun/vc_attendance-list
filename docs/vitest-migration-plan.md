@@ -114,7 +114,9 @@
 - `package-lock.json` の差分は、Jest 関連（Babel を含む）296 パッケージの削除と、Vitest 関連 59 パッケージの追加だけだった。既存の依存でバージョンが変わったのは jsdom（Jest 経由の 26 系 → 31 系）とその依存だけ
 - `vite` は vitest の peerDependencies のため、`package.json` に明示した
 - `src/setupTests.ts` の `firebase/app` のモックのファクトリで一時的に例外を投げると、28 ファイル中 11 ファイルが失敗した。セットアップファイルのモックが効いていることを確認した
-- ローカルの `next build` は、型チェックとコンパイルまで成功した。その後のページデータの収集は、Firebase の環境変数が無いため失敗する（移行前と同じ）。ビルド全体は Vercel Preview で確認する
+- ローカルの `next build` は、型チェックとコンパイルまで成功した。その後のページデータの収集は、Firebase の環境変数が無いため失敗する（移行前と同じ）
+- Vercel Preview のビルド（`next build` と `serwist build`）が成功した
+- `vitest --watch` の実行中にテストファイルを書き換えると、そのファイルだけが再実行された。`npm run test:watch`（`vitest`）は、端末から実行したときだけウォッチモードになる。CI など端末がない環境では 1 回だけ実行して終わる
 - README にはテストについての記述がなかったため、変更していない
 
 ### PR 2: TypeScript 7.0.2
@@ -152,4 +154,4 @@
 | Jest と Vitest でモックの巻き上げやモジュールの分離の挙動が違い、テストが本来の意図と違う理由で通る | 5 章のとおり、セットアップファイルのモックを一時的に壊してテストが失敗することを確かめる。件数が 185 件のままであることも確認する |
 | `tsconfig.json` に `types` を指定したことで、これまで自動で読み込まれていた型が読み込まれなくなる | `npm run typecheck` と `next build` の型チェックで検出できる。不足した型は `types` に追加する |
 | Vitest / Vite のメジャー更新で設定が変わる | Dependabot のメジャー更新はパッケージごとの PR になるため、その PR で 5 章の確認をする |
-| TypeScript 7 で、今後追加する依存が JavaScript 向けのコンパイラ API を必要とする | 依存の追加時に `npm ci` が peerDependencies の衝突で失敗するため気づける。その時点で代替を探す（2 章の方針に従い、`@typescript/typescript6` の併用は採用しない） |
+| TypeScript 7 で、今後追加する依存が JavaScript 向けのコンパイラ API を必要とする | peerDependencies で TypeScript のバージョンを制限している依存なら、`npm ci` が衝突で失敗するため気づける。制限していない依存もあるため、依存を追加したら `npm run typecheck` / `npm test` / Vercel Preview のビルドでも確認する。使えないとわかったら代替を探す（2 章の方針に従い、`@typescript/typescript6` の併用は採用しない） |
