@@ -57,6 +57,8 @@
       "esnext"
     ],
     "resolveJsonModule": true,
+    // types を指定すると @types/* が自動では読み込まれなくなるため、vitest/globals だけでなく node も明示する
+    "types": ["node", "vitest/globals"],
     "incremental": true
   },
   "exclude": [

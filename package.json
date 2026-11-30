@@ -15,8 +15,8 @@
     "lint:knip": "knip",
     "lint:knip:deps": "knip --include unlisted,unresolved",
     "lint:stylelint": "stylelint --fix './src/**/*.{css,scss}'",
-    "test": "jest",
-    "test:watch": "jest --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "deploy": "npx vercel",
     "deploy:prod": "npx vercel --prod",
     "prepare": "husky"
@@ -36,15 +36,13 @@
   "devDependencies": {
     "@serwist/cli": "^9.6.0",
     "@testing-library/jest-dom": "^7.0.1",
-    "@types/jest": "^30.0.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/redux-mock-store": "^1.5.0",
     "esbuild": "^0.28.2",
     "husky": "^9.1.7",
-    "jest": "^30.5.2",
-    "jest-environment-jsdom": "^30.5.2",
+    "jsdom": "^31.0.1",
     "knip": "^6.44.2",
     "lint-staged": "^17.6.2",
     "oxfmt": "~0.80.0",
@@ -57,8 +55,9 @@
     "stylelint-config-recess-order": "^7.10.1",
     "stylelint-config-standard-scss": "^17.0.0",
     "stylelint-order": "^8.1.2",
-    "ts-jest": "^29.4.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@serwist/next": "^9.6.0",
