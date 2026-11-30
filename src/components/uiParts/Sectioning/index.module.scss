@@ -7,5 +7,8 @@
   max-width: 1200px;
   padding: 20px 16px;
   margin: 0 auto;
+
+  // section はフォーカスを移すための入れ物で、操作する部品ではないため枠を出さない。
+  // WebKit は tabindex="-1" の要素をクリックしただけでも :focus-visible にするため、:focus:not(:focus-visible) に絞ると Safari ではクリックのたびに枠が出る
   outline: none;
 }
