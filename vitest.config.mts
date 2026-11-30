@@ -46,7 +46,8 @@ export default defineConfig({
           // `@vitest-environment jsdom` で切り替える
           environment: 'node',
           include: ['src/**/__tests__/**/?(*.)+(spec|test).{ts,tsx,js}'],
-          exclude: [BROWSER_TEST],
+          // ルールのテストはエミュレーターが要るため、npm run test:rules（vitest.rules.config.mts）でだけ実行する
+          exclude: [BROWSER_TEST, 'src/rules/__tests__/**'],
           setupFiles: ['./src/setupTests.ts'],
         },
       },

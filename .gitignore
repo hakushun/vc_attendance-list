@@ -43,3 +43,7 @@ public/swe-worker*
 
 # Vitest Browser Mode の失敗時のスクリーンショット
 /.vitest
+
+# Firebase のエミュレーターのログ
+firestore-debug.log
+firebase-debug.log

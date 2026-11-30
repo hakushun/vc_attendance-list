@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 管理者。イベントに付随するデータの削除と、他人の出欠の書き込みができる。
+    // 日付を追加・削除したとき、updateEvent が全員の出欠に日付を足し引きするため、他人の出欠を書ける必要がある。
+    // NEXT_PUBLIC_ADMIN_USER_ID と同じ UID にする
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == "gWGFZShxTVZieKGPDTGELbC8Ser2";
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // イベント・パート・練習内容・乗り番・曲目は、画面でもログインした全員が編集できるため、ルールでも全員に許す
+    match /events/{eventId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /parts/{eventId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /practices/{eventId}/practice/{dateId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /roles/{eventId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+    match /programs/{eventId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    // 出欠は本人だけが書ける。データの userId だけでなく、ドキュメントの ID（パス）も本人の UID であることを確かめる。
+    // データの userId だけを見ると、他人の ID の場所に自分の userId を入れて書き込み、他人の出欠を上書き・削除できてしまう
+    match /attendances/{eventId}/attendance/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin()
+        || (isSignedIn() && userId == request.auth.uid && request.resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin() || (isSignedIn() && userId == request.auth.uid);
+    }
+
+    // ここに無いパス（以前の attendances/.../attendances や covids など、今のアプリが使わないもの）は、
+    // 既定どおりすべて拒否する
+  }
+}
