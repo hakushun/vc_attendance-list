@@ -1,7 +1,6 @@
 /* eslint-disable no-undefined */
-import type { AnyAction } from 'redux';
-import type { MockStore } from 'redux-mock-store';
-import configureMockStore from 'redux-mock-store';
+import type { Action, Middleware } from 'redux';
+import { applyMiddleware, legacy_createStore as createStore } from 'redux';
 import type { ThunkDispatch } from 'redux-thunk';
 import { thunk } from 'redux-thunk';
 import {
@@ -34,25 +33,18 @@ vi.mock('../../../libs/firebase/firebaseAuth', () => ({
 
 // async action
 describe('Async action: sign', () => {
-  interface Ext {
-    dispatch: ThunkDispatch<Sign, Sign, AnyAction>;
-  }
-  type StoreType = MockStore<Sign> & Ext;
-  let createMockStore: (_: Sign) => StoreType;
-  let mockStore: StoreType;
+  // redux-mock-store は保守が止まっているため使わない。本物の store の thunk の後ろに
+  // 記録用のミドルウェアを置き、thunk が dispatch したプレーンなアクションだけを順に集める
+  let dispatch: ThunkDispatch<Sign, unknown, Action>;
+  let dispatchedActions: Action[];
 
   beforeEach(() => {
-    createMockStore = configureMockStore([thunk]);
-    mockStore = createMockStore({
-      form: {
-        email: '',
-        password: '',
-      },
-      resetForm: {
-        email: '',
-      },
-      isLoading: false,
-    });
+    dispatchedActions = [];
+    const recordActions: Middleware = () => (next) => (action) => {
+      dispatchedActions.push(action as Action);
+      return next(action);
+    };
+    ({ dispatch } = createStore(reducer, applyMiddleware(thunk, recordActions)));
   });
 
   it('signUp: success', async () => {
@@ -69,8 +61,8 @@ describe('Async action: sign', () => {
       signUp.async.started(payload),
       signUp.async.done({ params: payload, result: userdata }),
     ];
-    await mockStore.dispatch(signUp(payload));
-    expect(mockStore.getActions()).toEqual(expectedActions);
+    await dispatch(signUp(payload));
+    expect(dispatchedActions).toEqual(expectedActions);
   });
   it('signIn: success', async () => {
     const userdata = {
@@ -86,8 +78,8 @@ describe('Async action: sign', () => {
       signIn.async.started(payload),
       signIn.async.done({ params: payload, result: userdata }),
     ];
-    await mockStore.dispatch(signIn(payload));
-    expect(mockStore.getActions()).toEqual(expectedActions);
+    await dispatch(signIn(payload));
+    expect(dispatchedActions).toEqual(expectedActions);
   });
   it('signOut: success', async () => {
     vi.mocked(signOutWithFirebase).mockImplementationOnce(async () => Promise.resolve());
@@ -95,8 +87,8 @@ describe('Async action: sign', () => {
       signOut.async.started(),
       signOut.async.done({ params: undefined, result: undefined }),
     ];
-    await mockStore.dispatch(signOut());
-    expect(mockStore.getActions()).toEqual(expectedActions);
+    await dispatch(signOut());
+    expect(dispatchedActions).toEqual(expectedActions);
   });
   it('resetPassword: success', async () => {
     vi.mocked(resetUserPassword).mockImplementationOnce(async () => Promise.resolve());
@@ -107,8 +99,8 @@ describe('Async action: sign', () => {
       resetPassword.async.started(payload),
       resetPassword.async.done({ params: payload, result: undefined }),
     ];
-    await mockStore.dispatch(resetPassword(payload));
-    expect(mockStore.getActions()).toEqual(expectedActions);
+    await dispatch(resetPassword(payload));
+    expect(dispatchedActions).toEqual(expectedActions);
   });
 });
 
