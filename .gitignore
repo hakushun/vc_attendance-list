@@ -40,3 +40,6 @@ next-env.d.ts
 # Serwist
 public/sw*
 public/swe-worker*
+
+# Vitest Browser Mode の失敗時のスクリーンショット
+/.vitest

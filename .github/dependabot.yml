@@ -28,6 +28,13 @@ updates:
           - stylelint*
         update-types:
           - major
+      # playwright と @playwright/test はマイナー更新でも使うブラウザ本体の版が上がり、2 つの版がずれると
+      # ブラウザ本体の版もずれるため、メジャーに限らずすべての更新を 1 つの PR にまとめる。
+      # @vitest/browser-playwright は Playwright ではなく Vitest の版に揃えるため、ここには入れない
+      playwright:
+        patterns:
+          - playwright
+          - '@playwright/test'
       # vitest 関連のメジャーも 1 つの PR にまとめる。@vitest/* は Vitest 本体と同じ版を要求し、vitest-browser-react も
       # peer で Vitest のメジャーを指定しているため、パッケージごとの PR では npm install が ERESOLVE で失敗する。
       # 今後 @vitest/* を足したときに漏れないよう、パッケージ名を列挙せずパターンで指定する
