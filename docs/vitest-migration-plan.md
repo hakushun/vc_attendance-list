@@ -135,6 +135,8 @@
 - `npm run typecheck` / `npm test`（28 ファイル・185 件）/ `npm run lint` が成功した
 - ソースコードとテストファイルに型エラーを一時的に入れると、`npm run typecheck` と `next build` の両方が検出して失敗した。TypeScript 7 でも型チェックが効いていることを確認した
 - ローカルの `next build` は型チェックとコンパイルまで成功した（それ以降は PR 1 と同じく、Firebase の環境変数が無いため失敗する）
+- Vercel Preview のビルド（`next build` と `serwist build`）が成功した
+- 未確認: Vercel Preview での手動確認（ログイン、出欠の登録、Excel 出力）と、各自のエディタが TypeScript 7 を使う設定になっているか。どちらもマージ前に作業者が確認する
 
 ## 5. 検証方法
 
