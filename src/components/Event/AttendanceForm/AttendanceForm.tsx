@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import React from 'react';
 import { getDayOfTheWeek } from '../../../libs/dayjs/getDayOfTheWeek';
 import { isAttendanceInvalid } from '../../../libs/utils/isAttendanceInvalid';
-import type { Attendance } from '../../../redux/modules/app/attendance';
+import type { Attendance, AttendanceType } from '../../../redux/modules/app/attendance';
 import type { Event } from '../../../redux/modules/app/event';
 import type { Part } from '../../../redux/modules/app/part';
 import type { Userdata } from '../../../redux/modules/app/user';
@@ -16,6 +16,23 @@ import { SecondaryButton } from '../../uiParts/SecondaryButton';
 import { Sectioning } from '../../uiParts/Sectioning';
 import styles from './index.module.scss';
 import type { RoleItem } from '../../../redux/modules/app/role';
+
+// 行の分け方は見た目だけのもので、矢印キーでは同じ name の 5 つ全体を移動できる
+const ATTENDANCE_OPTION_ROWS: {
+  value: AttendanceType;
+  label: string;
+  icon?: 'circle' | 'cross';
+}[][] = [
+  [
+    { value: 'presence', label: '出席', icon: 'circle' },
+    { value: 'absence', label: '欠席', icon: 'cross' },
+  ],
+  [
+    { value: 'late', label: '遅刻' },
+    { value: 'leavingEarly', label: '早退' },
+    { value: 'undecided', label: '未定' },
+  ],
+];
 
 type Props = {
   user: Userdata;
@@ -33,8 +50,7 @@ type Props = {
     _e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement>,
   ) => void;
   handleChangeRemark: (_e: React.ChangeEvent<HTMLInputElement>) => void;
-  handleClickRadio: (_e: React.MouseEvent<HTMLSpanElement, MouseEvent>) => void;
-  handleKeyDownRadio: (_e: React.KeyboardEvent<HTMLSpanElement>) => void;
+  handleChangeRadio: (_dateId: string, _attendance: AttendanceType) => void;
   role: RoleItem;
   handleChangeRole: (_e: React.ChangeEvent<HTMLInputElement>) => void;
   attendanceRef: React.MutableRefObject<HTMLHeadingElement | null>;
@@ -56,8 +72,7 @@ export const AttendanceForm: React.FC<Props> = React.memo(
     attendance,
     handleChangeAttendance,
     handleChangeRemark,
-    handleClickRadio,
-    handleKeyDownRadio,
+    handleChangeRadio,
     role,
     handleChangeRole,
     attendanceRef,
@@ -137,142 +152,70 @@ export const AttendanceForm: React.FC<Props> = React.memo(
                 />
               </div>
               <ul className={styles.list}>
-                {event.dates.map((date) => (
-                  <li key={date.id}>
-                    <fieldset className={styles.fieldset}>
-                      <legend id={`attendance_group-${date.id}`}>
-                        <span className={styles.label}>
-                          {date.day}
-                          {getDayOfTheWeek(date.day)} {date.time}[
-                          {practice.plans.find((plan) => plan.dateId === date.id)?.category}]
-                        </span>
-                      </legend>
-                      <div
-                        role="radiogroup"
-                        aria-required
-                        aria-labelledby={`attendance_group-${date.id}`}
-                        className={styles.radiogroup}>
-                        <Badge type="required" />
-                        <div className={styles.radiogroupInner}>
-                          <div className={styles.radioRow}>
-                            <span
-                              role="radio"
-                              id={`presence-${date.id}`}
-                              aria-checked={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'presence'
-                              }
-                              aria-label="出席"
-                              tabIndex={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'presence'
-                                  ? 0
-                                  : -1
-                              }
-                              className={clsx(styles.radio, styles.circle)}
-                              onClick={handleClickRadio}
-                              onKeyDown={handleKeyDownRadio}
-                            />
-                            <span
-                              role="radio"
-                              id={`absence-${date.id}`}
-                              aria-checked={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'absence'
-                              }
-                              aria-label="欠席"
-                              tabIndex={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'absence'
-                                  ? 0
-                                  : -1
-                              }
-                              className={clsx(styles.radio, styles.cross)}
-                              onClick={handleClickRadio}
-                              onKeyDown={handleKeyDownRadio}
-                            />
-                          </div>
-                          <div className={styles.radioRow}>
-                            <span
-                              role="radio"
-                              id={`late-${date.id}`}
-                              aria-checked={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'late'
-                              }
-                              tabIndex={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'late'
-                                  ? 0
-                                  : -1
-                              }
-                              className={clsx(styles.radio)}
-                              onClick={handleClickRadio}
-                              onKeyDown={handleKeyDownRadio}>
-                              遅刻
-                            </span>
-                            <span
-                              role="radio"
-                              id={`leavingEarly-${date.id}`}
-                              aria-checked={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'leavingEarly'
-                              }
-                              tabIndex={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'leavingEarly'
-                                  ? 0
-                                  : -1
-                              }
-                              className={clsx(styles.radio)}
-                              onClick={handleClickRadio}
-                              onKeyDown={handleKeyDownRadio}>
-                              早退
-                            </span>
-                            <span
-                              role="radio"
-                              id={`undecided-${date.id}`}
-                              aria-checked={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'undecided'
-                              }
-                              tabIndex={
-                                attendance.attendances.find((item) => item.dateId === date.id)
-                                  ?.attendance === 'undecided'
-                                  ? 0
-                                  : -1
-                              }
-                              className={clsx(styles.radio)}
-                              onClick={handleClickRadio}
-                              onKeyDown={handleKeyDownRadio}>
-                              未定
-                            </span>
+                {event.dates.map((date) => {
+                  const item = attendance.attendances.find((attend) => attend.dateId === date.id);
+                  return (
+                    <li key={date.id}>
+                      <fieldset className={styles.fieldset}>
+                        <legend>
+                          <span className={styles.label}>
+                            {date.day}
+                            {getDayOfTheWeek(date.day)} {date.time}[
+                            {practice.plans.find((plan) => plan.dateId === date.id)?.category}]
+                          </span>
+                        </legend>
+                        <div className={styles.radiogroup}>
+                          <Badge type="required" />
+                          <div className={styles.radiogroupInner}>
+                            {ATTENDANCE_OPTION_ROWS.map((row) => (
+                              <div key={row[0].value} className={styles.radioRow}>
+                                {row.map((option) => (
+                                  <label
+                                    key={option.value}
+                                    className={clsx(
+                                      styles.radio,
+                                      option.icon && styles[option.icon],
+                                    )}>
+                                    <input
+                                      type="radio"
+                                      name={`attendance-${date.id}`}
+                                      value={option.value}
+                                      required
+                                      disabled={isLoading}
+                                      checked={item?.attendance === option.value}
+                                      className={styles.radioInput}
+                                      onChange={() => handleChangeRadio(date.id, option.value)}
+                                    />
+                                    <span className={clsx(option.icon && styles.visuallyHidden)}>
+                                      {option.label}
+                                    </span>
+                                  </label>
+                                ))}
+                              </div>
+                            ))}
                           </div>
                         </div>
-                      </div>
-                      <div className={styles.inputWrapper}>
-                        <label htmlFor={`attendance_remark-${date.id}`} className={styles.label}>
-                          遅刻・早退・未定詳細
-                          <Badge type="optional" />
-                        </label>
-                        <input
-                          type="text"
-                          id={`attendance_remark-${date.id}`}
-                          name="remark"
-                          autoComplete="off"
-                          maxLength={40}
-                          disabled={isLoading}
-                          value={
-                            attendance.attendances.find((item) => item.dateId === date.id)
-                              ?.remark || ''
-                          }
-                          className={clsx(styles.input, styles.text)}
-                          onChange={handleChangeRemark}
-                        />
-                      </div>
-                    </fieldset>
-                  </li>
-                ))}
+                        <div className={styles.inputWrapper}>
+                          <label htmlFor={`attendance_remark-${date.id}`} className={styles.label}>
+                            遅刻・早退・未定詳細
+                            <Badge type="optional" />
+                          </label>
+                          <input
+                            type="text"
+                            id={`attendance_remark-${date.id}`}
+                            name="remark"
+                            autoComplete="off"
+                            maxLength={40}
+                            disabled={isLoading}
+                            value={item?.remark || ''}
+                            className={clsx(styles.input, styles.text)}
+                            onChange={handleChangeRemark}
+                          />
+                        </div>
+                      </fieldset>
+                    </li>
+                  );
+                })}
               </ul>
               <div className={styles.inputWrapper}>
                 <label htmlFor="attendance_comment" className={styles.label}>
