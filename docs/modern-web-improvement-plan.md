@@ -1,0 +1,291 @@
+# モダン Web 改善 実装計画書
+
+作成日: 2026-11-30
+
+## 1. 目的
+
+- 支援技術・キーボードで使えない箇所（名前のない閉じるボタン、到達できないラジオ、自前のモーダル）を解消する
+- ブラウザ標準の機能（`<dialog>`、`<input type="radio">`、`popover`、`autocomplete`）に置き換え、自前で持っているフォーカス管理やキー操作のコードを減らす
+- パスワードマネージャーや自動入力が正しく働くようにする
+
+## 2. 決定事項
+
+| 項目 | 方針 |
+|---|---|
+| ブラウザ対応 | Baseline Widely available を基準とする。Popover（Newly available）はパート絞り込みで既に採用済みのため可とする |
+| モーダル | 自前の `role="dialog"` + ポータル + フォーカストラップを廃止し、`<dialog>` + `showModal()` に置き換える。開閉状態は今までどおり Redux で持つ |
+| 外側クリックで閉じる（`closedby="any"`） | 採用しない。現状も外側クリックでは閉じないため挙動を変えない。Safari 未対応で fallback コードが要る点も理由 |
+| 出欠ラジオ | `<span role="radio">` を `<input type="radio">` に置き換え、〇×の見た目は CSS で再現する |
+| 備考の表示 | DOM を直接書き換える `toggleAttendanceRemark` を廃止し、`popover` に置き換える |
+| 行ハイライト | 名前セルに `aria-pressed` 付きのトグルボタンを置き、状態を React の state で持つ（案 A。2026-11-30 決定）。行クリックでの切り替えはマウス用に残す |
+| ローディング表示 | `<progress>` ベースのリング型スピナーに置き換える（見た目が変わる） |
+| 列の非表示などの DOM 直接操作を state 管理に移すこと | スコープ外。Web 標準の問題ではなく設計の問題のため、別途検討する |
+| Temporal への移行 | スコープ外。Safari が未対応のため |
+
+## 3. 現状（2026-11-30 時点）
+
+### 3.1 モーダル
+
+- `uiParts/Modal` を 3 箇所で使用: `uiParts/Dialog`（全体のメッセージ表示）、`SignIn/PasswordReset`、`Event/PracticeDetail`
+- 関連コード: `uiParts/Overlay/indes.tsx`（ポータル）、`hooks/useModal.ts`、`hooks/useDialog.ts`、`libs/utils/handleTabDown.ts`（フォーカストラップ）、`_app.tsx` の `<div id="overlay" />`
+- 問題
+  - 背景が inert にならない。スクリーンリーダーの仮想カーソルで背景に出られる
+  - フォーカストラップのセレクタが `[tabindex="0"]` と `[contenteditable]` しか拾わないため、対象から漏れる要素がある
+  - `CloseButton` がアイコンだけのボタンで、アクセシブルな名前がない
+  - モーダルに名前（`aria-labelledby`）がない
+
+### 3.2 出欠ラジオ（`Event/AttendanceForm/AttendanceForm.tsx`、`hooks/useAttendance.ts`）
+
+- `<span role="radio">` × 5 を `aria-checked`、roving tabindex、`handleKeyDownRadio` で手作りしている
+- **既存の不具合（今回見つけたもの）**
+  1. 未選択の状態では 5 つとも `tabIndex={-1}` になるため、**新規作成時にキーボードでラジオに一度も到達できない**
+  2. `handleKeyDownRadio` は `parentElement`（`.radioRow`）の中だけを探すため、矢印キーで 1 行目（出席・欠席）と 2 行目（遅刻・早退・未定）の間を移動できない
+- `fieldset` + `legend` が既にあるため、内側の `role="radiogroup"` は重複している
+
+### 3.3 フォーム
+
+| 箇所 | 現状 | あるべき値 |
+|---|---|---|
+| `SignUp.tsx` のパスワード | `autocomplete` なし | `new-password` |
+| `SignIn.tsx` / `SignUp.tsx` / `PasswordReset` のメール | `autocomplete` なし | `username` + `spellCheck={false}` |
+| `AttendanceForm.tsx` の名前 | `off` | `name` |
+
+### 3.4 出欠表（`Event/AttendanceTable`）
+
+- 備考の表示切替: CSS が `[data-is-shown='ture']`（タイポ）。`div` がもともと `display: block` なので偶然動いている
+- 行ハイライト: `<tr onClick>` で `classList.toggle`。キーボードでは使えない
+
+### 3.5 その他
+
+- `uiParts/Loading`: `@keyframes load5` が 2 重に定義されている。`prefers-reduced-motion` に未対応。中身が空の `div` なので支援技術に読み込み中であることが伝わらない
+- `outline: none`: `Layout`（`main`）、`Sectioning`、`Modal` で使用している。どれもプログラムからフォーカスを移すための要素
+- `vh`: `Layout` の `100vh`、`Modal` の `85vh`、`AttendanceTable` の `80vh` / `60vh`
+- `_document.tsx`
+  - `<title>` を `_document` に書いている（Next.js が非推奨としている）
+  - `shrink-to-fit=no` は今は効果がない
+  - `msapplication-*` は不要。`msapplication-starturl` は存在しない `/mypage` を指している
+  - `apple-touch-icon` が 9 サイズある（180×180 の 1 枚で足りる）
+
+## 4. 実施ステップ
+
+ステップごとに 1 PR とする。各 PR で「6. 検証方法」をすべて満たしてからマージする。順番は効果が大きく、影響範囲が小さいものから並べている。
+
+### Step 1: すぐ直せるアクセシビリティ・自動入力の修正
+
+- `CloseButton` に `aria-label="閉じる"` を付け、SVG に `aria-hidden="true"` を付ける
+- 3.3 の表のとおり `autoComplete` と `spellCheck` を設定する
+- `AttendanceTable/index.module.scss` の `'ture'` を `'true'` に直す（Step 5 で置き換えるまでのつなぎ）
+- 完了条件: Sign Up 画面で Chrome・Safari がパスワードの自動生成を提案し、ログイン画面で保存済みの認証情報が入力候補に出ること
+
+### Step 2: モーダルを `<dialog>` に置き換える
+
+- `uiParts/Modal` を `<dialog>` ベースに書き直す
+  - マウントされたら ref コールバックで `showModal()` を呼ぶ。開閉状態は Redux のまま、開いているときだけ描画する今の形を保つ
+  - `onClose` で Redux の閉じるアクションを dispatch する。Esc と戻るジェスチャーによる閉じる操作はブラウザに任せる
+  - Props に `labelledBy` を足し、呼び出し側の見出しの id（`useId()`）を `aria-labelledby` に渡す。`Dialog` はタイトルの `div` に id を振る
+  - 削除するもの: `role="dialog"`、`aria-modal`、`tabIndex={-1}`、`onKeyDown`、`handleKeydown` の Props
+- CSS
+  - `.root` は `dialog` の既定スタイル（中央寄せ、最前面）を使い、背景は `::backdrop` に移す（`rgb(0 0 0 / 80%)`）
+  - `dialog:modal` と `::backdrop` に `overscroll-behavior: contain` を付ける（背景のスクロール防止。未対応ブラウザでは効かないだけなので fallback はない）
+  - `display` を `dialog` に直接指定しない（閉じた状態を上書きしてしまうため）
+- 削除するもの: `uiParts/Overlay/`、`libs/utils/handleTabDown.ts`、`_app.tsx` の `<div id="overlay" />`、`useModal` / `useDialog` のキー処理とフォーカスを戻す処理、`$z_overlay` / `$z_modal`
+- 注意点
+  - `useDialog` は閉じたときに `#main` へフォーカスを移しているが、ネイティブの `<dialog>` は開く直前にフォーカスがあった要素へ戻す。全体メッセージは非同期処理のあとに開くので、戻り先のボタンが disabled になっていたり消えていたりする可能性がある。実機で確認し、必要なら `close` イベントで `#main` に移す処理だけ残す
+  - jsdom は `showModal()` を実装していない可能性がある。モーダルを描画するテストを書く場合は `setupTests.ts` でスタブする（現状そのようなテストはない）
+- コメント: `closedby="any"` を使わない理由（2. 決定事項）をコードに残す
+- 完了条件: 3 つのモーダルすべてで、Esc で閉じる・Tab が中に留まる・閉じたら元の位置にフォーカスが戻る・背景が読み上げられない、を確認できること
+
+### Step 3: 出欠ラジオをネイティブの radio にする
+
+- 各日付で `<input type="radio" name={`attendance-${date.id}`} value="presence" …>` を 5 つ並べ、`<label>` で包む
+  - 〇・× は `aria-label` ではなく、視覚的にだけ隠したテキスト（「出席」「欠席」）を label に入れる
+  - input は視覚的にだけ隠し、隣の `<span>` を `:checked + span` と `:focus-visible + span` で装飾して今の見た目を再現する
+- `onChange` で `changeAttendanceItem({ dateId, attendance: e.target.value })` を dispatch する。`id.split('-')` で値を取り出す今の方法をやめる
+- 削除するもの: `handleKeyDownRadio`、`role="radiogroup"` / `role="radio"` / `aria-checked` / `tabIndex` の計算
+- これで 3.2 の不具合 2 つも解消する（ネイティブの radio は未選択でも Tab で到達でき、同じ `name` のもの全体を矢印キーで移動できる）
+- テスト: `useAttendance` の `handleChangeRadio`（仮称）について「選んだ値が該当する日付の出欠に反映されること」を追加する
+- 完了条件: キーボードだけで新規の出欠登録を最後まで完了できること
+
+### Step 4: ローディング表示を作り直す
+
+- `<progress aria-label="読み込み中" className={styles.root} />`（`value` なし = indeterminate）にする
+- `conic-gradient` のリングを `rotate` でアニメーションさせる。色は `mixin.$primaryColor` と `$bgColor` を使う
+- `@media (prefers-reduced-motion: reduce)` では止めずに回転を遅くする（6s 程度）
+- `@media (forced-colors: active)` では `forced-color-adjust: none` を指定し、システムカラーで描く
+- `background-clip: border-area`（Firefox 未対応）は `@supports` で分け、未対応なら `mask-image` で中を抜く
+- 2 重の `@keyframes load5` は作り直す過程で消える
+- 完了条件: OS の「視差効果を減らす」設定をオンにすると回転が遅くなること。VoiceOver で「読み込み中」と読まれること
+
+### Step 5: 出欠表の操作を見直す
+
+- 備考: `<button popoverTarget={id}>` と `<div id={id} popover="auto">` にする（id は `useId()` で振る）
+  - 位置はパート絞り込みと同じく `position-area` で指定し、Anchor Positioning 未対応のときは既定の中央表示に任せる
+  - Esc・外側クリックで閉じる動作と、同時に 1 つしか開かない動作がブラウザから得られる
+  - `toggleAttendanceRemark.ts` と `data-is-shown` まわりの CSS を削除する
+  - 備考の div が export（`table_to_book`）されるセルの文字列に混ざらないか確認する。混ざる場合はパート絞り込みと同じく table の外に置く
+- 行ハイライト（案 A で決定）
+  - 状態: コンテナ（`AttendanceTable/index.tsx`）に `useState<Set<string>>`（ハイライト中の userId）を置く。パート絞り込みと同じく出欠表の中だけで使う一時的な状態なので、Redux や storage には置かない
+  - トグルボタン: 名前セルの先頭に `<button type="button" aria-pressed={…} aria-label={`${name}の行を強調`}>` を置く
+    - 自分の行は名前自体が編集用のボタンなので、それとは別のボタンにする
+    - 印（☆ / ★）は CSS の `::before` で出し、ボタンの中身は空にする。export がセルの文字列を書き出すため、文字を入れると Excel に混ざる
+  - 行クリック: マウスで行のどこを押しても切り替えられる今の操作を残し、同じ state を更新する。ボタン側は `stopPropagation` して二重に切り替わらないようにする
+  - CSS: `tr` には CSS Modules のクラス（`.highlighted`）を付ける。`global.scss` の `.highlight` と、`tr[class~='highlight']` の回避策を削除する
+  - DOM を直接書き換えなくなるので、パート絞り込みで行が `hidden` になってから再表示されてもハイライトは残る
+- テスト: 出欠表のコンテナについて「トグルボタンを押すと `aria-pressed` が切り替わり、行にハイライトのクラスが付くこと」「パート絞り込みで非表示にして再表示してもハイライトが残ること」を追加する
+- 完了条件: キーボードで備考の開閉と行ハイライトの切り替えができること。export の結果が変わらないこと
+
+### Step 6: CSS の細かい修正
+
+- `outline: none` を `:focus:not(:focus-visible)` に限定する（3 箇所）
+- `100vh` → `100dvh`、`85vh` / `80vh` / `60vh` → `dvh`（Baseline Widely available のため fallback はない）
+- 完了条件: iOS Safari でアドレスバーが出ている状態でも、モーダルと出欠表が画面からはみ出さないこと
+
+### Step 7: `_document.tsx` の整理（任意）
+
+- `<title>` を `_app.tsx` の `next/head` に移す
+- `shrink-to-fit=no`、`msapplication-*`、180×180 以外の `apple-touch-icon` を削除する（`public/pwa/` の画像は manifest から参照されているものを残す）
+- 完了条件: ホーム画面に追加したときのアイコンとタイトルが変わらないこと（iOS・Android）
+
+### スコープ外（記録のみ）
+
+- 日付処理（`getDayOfTheWeek` / `getStringDate`）の `Intl.DateTimeFormat` / `padStart` 化。効果が小さいため、触るついでがあれば行う
+- `hideColumns` / `showAllColumns` / 行ハイライトの DOM 直接操作を React の state に移すこと
+
+## 5. ブランチ戦略
+
+- `master` から Step ごとにブランチを切る（例: `fix/a11y-autofill`、`refactor/native-dialog`、`refactor/native-radio`）
+- Step 2 と Step 3 は互いに独立しているので並行して進めてよい。Step 5 は Step 2 のあとに行う（CSS の z-index 定数を整理するため）
+
+## 6. 検証方法
+
+### 6.1 自動チェック（全 PR）
+
+| チェック | 期待 |
+|---|---|
+| `npm run lint`（typecheck / oxlint / oxfmt / knip / stylelint） | 通過。削除したファイルが knip で未使用として検出されないこと |
+| `npm test` | 通過 |
+| `npm run build` | 通過 |
+
+### 6.2 手動チェック（Vercel Preview）
+
+各 PR で「7. 動作確認観点」の該当 Step の項目をすべて確認する。PR の説明に ID ごとのチェックリストを貼り、確認した環境を書く。
+
+| 略称 | 環境 |
+|---|---|
+| Chrome / Safari / Firefox | macOS の各ブラウザ最新版 |
+| VO | macOS VoiceOver + Safari（`Cmd + F5` で起動、`Ctrl + Option + →` で読み進める） |
+| iOS | iPhone の Safari |
+| Android | Android の Chrome |
+
+## 7. 動作確認観点
+
+- 「環境」列が空の項目は Chrome で確認すれば足りる
+- キーボードの項目はマウスに触らずに行う
+- 「回帰」は今回の変更で壊れていないことの確認
+
+### 7.1 Step 1: すぐ直せる修正
+
+| ID | 手順 | 期待結果 | 環境 |
+|---|---|---|---|
+| 1-1 | VO を起動し、パスワードリセットのモーダルで閉じるボタン（×）にフォーカスする | 「閉じる、ボタン」と読まれる | VO |
+| 1-2 | `/signup` でパスワード欄にフォーカスする | ブラウザが強いパスワードを提案する | Chrome, Safari |
+| 1-3 | `/signup` で登録し、ブラウザの「パスワードを保存」に応じる | メールアドレスがユーザー名として保存される | Chrome, Safari |
+| 1-4 | ログアウトして `/login` を開く | 1-3 で保存した認証情報がメール欄の候補に出て、選ぶとパスワードも入力される | Chrome, Safari |
+| 1-5 | パスワードリセットのモーダルのメール欄にフォーカスする | 保存済みのメールアドレスが候補に出る | Chrome |
+| 1-6 | メール欄に英字を入力する | スペルチェックの赤線が出ない。先頭が勝手に大文字にならない | Safari, iOS |
+| 1-7 | 出欠登録フォームの名前欄にフォーカスする | ブラウザに登録した氏名が候補に出る | Chrome |
+| 1-8 | 出欠表で、備考がある出欠（下線付き）を押し、もう一度押す | 1 回目で備考の吹き出しが出て、2 回目で消える | |
+
+### 7.2 Step 2: モーダルの `<dialog>` 化
+
+対象は 3 つのモーダル。開き方は次のとおり。
+
+- **M1 パスワードリセット**: `/login` で「パスワードリセット」を押す
+- **M2 練習詳細**: 出欠表で日付のボタンを押す
+- **M3 全体メッセージ**: `/login` で誤ったパスワードでログインする（エラーメッセージが出る）
+
+| ID | 手順 | 期待結果 | 環境 |
+|---|---|---|---|
+| 2-1 | M1〜M3 をそれぞれ開く | 画面中央に表示され、背景が暗くなる。見た目が変更前と同じ | Chrome, Safari, Firefox |
+| 2-2 | M1〜M3 をキーボードで開き、Tab と Shift+Tab を繰り返す | フォーカスがモーダルの中だけを巡回し、背景の要素に移らない | Chrome, Safari, Firefox |
+| 2-3 | M1〜M3 を開いて Esc を押す | モーダルが閉じる | Chrome, Safari, Firefox |
+| 2-4 | M1・M2 をキーボードで開き、Esc で閉じる | 開く前に押したボタン（「パスワードリセット」/ 日付ボタン）にフォーカスが戻る | Chrome, Safari |
+| 2-5 | M3 を閉じる | フォーカスがページの見える要素（ログインボタンまたは `main`）にある。Tab を押して画面の先頭付近から再開できる | Chrome, Safari |
+| 2-6 | M1〜M3 の閉じるボタン（×）、「閉じる」「キャンセル」で閉じる | どれでも閉じる。閉じたあと Redux の状態も閉じている（もう一度開くボタンを 1 回押すだけで開く） | |
+| 2-7 | M1〜M3 を開いて背景（暗い部分）をクリックする | 閉じない（変更前と同じ） | |
+| 2-8 | VO で M1 を開く | モーダルの見出し（「パスワードリセットフォーム」）が読まれる。`Ctrl + Option + →` で読み進めても背景の内容が読まれない | VO |
+| 2-9 | VO で M3 を開く | エラーのタイトルが読まれる | VO |
+| 2-10 | M2 の内容が画面より長い状態で、モーダル内をスクロールする | モーダルの中だけがスクロールし、端まで行っても背景のページがスクロールしない（Safari は背景も動いてよい） | Chrome, iOS |
+| 2-11 | M1 を開いて、端末の戻るジェスチャー / 戻るボタンを使う | モーダルが閉じる（ページは戻らない） | Android |
+| 2-12 | M2 を開いたまま別のイベントへのリンクをたどる / ブラウザの戻るで移動する | 移動後にモーダルが残っていない | |
+| 2-13 | M1 でメールアドレスを入れて「リセットメールの送信」を押す | 送信が成功し、結果のメッセージ（M3）が表示される（回帰） | |
+| 2-14 | 出欠表の sticky ヘッダー・固定列の上に M2 を開く | モーダルがヘッダーや固定列より手前に表示される（z-index の回帰） | |
+
+### 7.3 Step 3: 出欠ラジオのネイティブ化
+
+事前準備: 出欠を未登録のユーザーでイベントを開き、「出欠作成」を押す。
+
+| ID | 手順 | 期待結果 | 環境 |
+|---|---|---|---|
+| 3-1 | キーボードだけで区分・パート・名前を入力し、Tab で進む | 各日付のラジオ（未選択）にフォーカスが止まる（**変更前は止まらなかった**） | Chrome, Safari, Firefox |
+| 3-2 | 3-1 の状態で矢印キーを押す | 出席 → 欠席 → 遅刻 → 早退 → 未定の順に選択が移る（**変更前は 1 行目と 2 行目の間を移動できなかった**） | Chrome, Safari, Firefox |
+| 3-3 | 3-2 で選択した状態から Tab を押す | 同じ日付の他のラジオには止まらず、次の入力欄（遅刻・早退・未定詳細）に進む | |
+| 3-4 | マウスで 〇 / × / 遅刻 / 早退 / 未定 をそれぞれ押す | 押したものが選択状態の見た目になり、他は選択が外れる | Chrome, Safari, iOS |
+| 3-5 | キーボードでラジオにフォーカスする | フォーカスリングが見える。マウスで押したときは出ない | Chrome, Safari |
+| 3-6 | 日付ごとに異なる出欠を選ぶ | 日付をまたいで選択が干渉しない | |
+| 3-7 | 全日付を選んで「出欠の作成」を押す | 出欠表に選んだとおりの記号（〇 / × / 遅刻など）が表示される | |
+| 3-8 | 自分の名前を押して編集フォームを開く | 登録済みの出欠が選択された状態で表示される。変更して「出欠の更新」を押すと反映される | |
+| 3-9 | いずれかの日付を未選択のままにする | 「出欠の作成」ボタンが押せない（変更前と同じ） | |
+| 3-10 | VO でラジオにフォーカスする | 「出席、ラジオボタン、1/5」のように、名前・種類・位置と、どの日付のグループかが読まれる | VO |
+| 3-11 | 画面幅を狭くする（スマホ幅） | 〇×と遅刻・早退・未定のレイアウトが変更前と同じ | iOS |
+
+### 7.4 Step 4: ローディング表示
+
+事前準備: DevTools の Network で「Slow 4G」にすると表示を確認しやすい。
+
+| ID | 手順 | 期待結果 | 環境 |
+|---|---|---|---|
+| 4-1 | ホーム、イベント詳細、設定のパートを開く | 読み込み中にリング型のスピナーが回転して表示され、読み込みが終わると消える | Chrome, Safari, Firefox |
+| 4-2 | OS の「視差効果を減らす」（macOS: アクセシビリティ → ディスプレイ → 視差効果を減らす）をオンにして 4-1 を行う | スピナーは止まらず、ゆっくり回る | Chrome, Safari |
+| 4-3 | VO を起動して 4-1 を行う | 「読み込み中」と読まれる | VO |
+| 4-4 | DevTools の Rendering で「Emulate CSS media feature forced-colors: active」を指定する | スピナーが消えずに見える | Chrome |
+| 4-5 | Firefox で 4-1 を行う | 中が抜けたリングとして表示される（`mask-image` の代替表示） | Firefox |
+
+### 7.5 Step 5: 出欠表の操作
+
+| ID | 手順 | 期待結果 | 環境 |
+|---|---|---|---|
+| 5-1 | 備考がある出欠を押す | 備考がセルのすぐ上に表示される | Chrome, Safari |
+| 5-2 | 5-1 の状態で Esc を押す / 備考の外をクリックする | 備考が閉じる | Chrome, Safari |
+| 5-3 | 5-1 の状態で別の備考を押す | 先に開いていた備考が閉じ、新しい備考だけが開く | |
+| 5-4 | キーボードで備考のボタンにフォーカスして Enter を押す | 備考が開く。もう一度 Enter で閉じる | |
+| 5-5 | 出欠表を横・縦にスクロールした状態で備考を開く | セルの近くに表示され、画面外にはみ出す場合は向きが反転する | Chrome, Safari |
+| 5-6 | Firefox で備考を開く | 画面中央に表示される（Anchor Positioning 未対応時の表示）。内容は読める | Firefox |
+| 5-7 | 備考を開いても、その行のハイライトは切り替わらない | 行のハイライト状態が変わらない | |
+| 5-8 | 名前セルの ☆ を押す | ★ に変わり、行全体（固定列を含む）がハイライト色になる。もう一度押すと元に戻る | Chrome, Safari, iOS |
+| 5-9 | 行の ☆ 以外の場所（コメント欄など）をクリックする | 変更前と同じくハイライトが切り替わり、☆ / ★ も連動する | |
+| 5-10 | ☆ を押す | 行クリックの処理と二重に動かない（1 回押すと 1 回だけ切り替わる） | |
+| 5-11 | キーボードで ☆ にフォーカスし、Enter / Space を押す | ハイライトが切り替わる | |
+| 5-12 | VO で ☆ にフォーカスする | 「（名前）の行を強調、切り替えボタン、オフ」と読まれ、押すと「オン」になる | VO |
+| 5-13 | 自分の行で、名前（編集用ボタン）を押す | 編集フォームが開き、ハイライトは切り替わらない（回帰） | |
+| 5-14 | 行をハイライトしたあと、パート絞り込みでその行を非表示にし、「すべて表示」で戻す | ハイライトが残っている | |
+| 5-15 | 行をハイライトし、備考を開いた状態で「export」を押す | Excel にハイライトの印（☆ / ★）や備考の文字が含まれず、内容が変更前と同じ | Chrome |
+| 5-16 | 列の非表示・全列表示を使う | 変更前と同じく動く（回帰） | |
+
+### 7.6 Step 6: CSS の細かい修正
+
+| ID | 手順 | 期待結果 | 環境 |
+|---|---|---|---|
+| 6-1 | ページを移動する（ホーム → イベント詳細） | `main` にフォーカスが移っても枠線が出ない | Chrome, Safari |
+| 6-2 | 6-1 のあと Tab を押す | 次の要素にフォーカスリングが出る | Chrome, Safari |
+| 6-3 | アドレスバーが表示された状態で M2（練習詳細）を開く | モーダルの上下が画面からはみ出さず、閉じるボタンが押せる | iOS, Android |
+| 6-4 | アドレスバーが表示された状態で出欠表を縦にスクロールする | 表の下端が画面内に収まり、表の中だけでスクロールできる | iOS, Android |
+| 6-5 | 内容が少ないページ（ログイン画面）を開く | フッターが画面の下端にあり、余計なスクロールが出ない | iOS, Chrome |
+
+### 7.7 Step 7: `_document.tsx` の整理
+
+| ID | 手順 | 期待結果 | 環境 |
+|---|---|---|---|
+| 7-1 | 各ページを開く | タブのタイトルが「出欠さん」。開発サーバーのコンソールに `<title>` の警告が出ない | Chrome |
+| 7-2 | ホーム画面に追加する | アイコンと名前（出欠さん）が変更前と同じ。開くとブラウザの UI なしで起動する | iOS, Android |
+| 7-3 | ブラウザのタブのファビコンを見る | 変更前と同じアイコンが出る | Chrome, Safari |
