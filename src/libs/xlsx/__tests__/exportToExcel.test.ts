@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import * as XLSX from 'xlsx';
 import { convertTableToWorkbook } from '../exportToExcel';
 
