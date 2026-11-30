@@ -42,7 +42,7 @@
 
 | 対象 | 状況 |
 |---|---|
-| `libs/utils`（入力チェック、変換、URL の分割など） | 揃っている。`handleTabDown`・`hideColumns`・`showAllColumns` は無い |
+| `libs/utils`（入力チェック、変換、URL の分割など） | 揃っている。`hideColumns`・`showAllColumns` は無い |
 | `libs/xlsx/exportToExcel` | ある |
 | `redux/modules/app/*`、`redux/modules/ui/*` | 揃っている |
 | `redux/modules/domain/*`（6 ファイル） | **無い**。`selectAttendances`（パートの並び順に出欠を並べる）や `selectBreakdownAttendances`（日付ごとの出欠の内訳）のように、画面にそのまま出るロジックを含む |
@@ -70,6 +70,7 @@
 
 - 1-8 は #59 で備考が popover になったため B に置く。jsdom は `popovertarget` を処理しない
 - 4-1（各ページの読み込み中の表示）と 6-1 / 6-2（ページ遷移で `main` にフォーカスが移る）は、ページの読み込みや遷移を通さないと再現しないため C に置く
+- 7-1 は、タブのタイトルだけを E2E で確かめる。もう半分の「開発サーバーのコンソールに `<title>` の警告が出ない」は、E2E が `next dev` ではなく `next start` で動くため確かめられない。この部分は手動の確認に残す
 - 2-14（モーダルが出欠表の sticky ヘッダー・固定列より手前に出る）は、Browser Mode で `AttendanceTable` と `Modal` を同じ画面に描画し、`document.elementFromPoint()` で重なった位置の最前面がモーダルであることを確かめる
 - 4-2（視差効果を減らす）と 4-4（`forced-colors`）は、Playwright のメディア機能のエミュレーションで確かめる（5 章 Step 3 のカスタムコマンド）
 - 4-5（Firefox でも Chrome・Safari と同じ見た目）は見た目の比較のため D に置く
@@ -78,12 +79,14 @@
 - B・C のうち、確認環境に Safari を含む項目は、自動テストが通っても Safari での手動確認を残す（9 章の「WebKit の Playwright 版と実際の Safari で挙動が違う」）。次の 17 項目
   - B: 2-2、2-3、2-4a、2-4b、2-5、3-1、3-2、3-4、3-5、4-2、5-1、5-2、5-5、5-8
   - C: 4-1、6-1、6-2（E2E は Chromium だけで実行するため）
+  - 4-1 は確認環境に Firefox も含む。Firefox での確認は、手動で残る 4-5（Firefox で 4-1 を行う）で兼ねる。この 1 項目のために、E2E を Firefox でも実行する準備（ブラウザとエミュレーターの組み合わせ）を増やさない。D を自動化するときは、4-1 の Firefox での確認の扱いも決め直す
   - 3-4 と 5-8 は iOS での確認も残す
   - Step 3 で WebKit の実行から外した項目も、Safari での手動確認が残る
   - これらは、Chrome・Firefox での確認を自動テストに任せ、手動では Safari（と iOS）だけを確かめる
-- A〜C の 39 項目のうち、手動確認から完全に外れるのは 22 項目の見込み。手動確認として残るのは次のとおり
+- A〜C の 39 項目のうち、手動確認から完全に外れるのは 21 項目の見込み。手動確認として残るのは次のとおり
   - E の 19 項目
   - 上の 17 項目の、Safari（と iOS）での確認
+  - 7-1 の、開発サーバーのコンソールの確認
   - D を自動化しない場合は D の 5 項目
 
 ## 5. 実施ステップ
@@ -96,35 +99,39 @@
   - トリガー: `pull_request` と `master` への `push`
   - Node のバージョンは `.nvmrc` から読む（`actions/setup-node` の `node-version-file`）。`npm ci` の結果を `cache: npm` でキャッシュする
   - ジョブ: `npm run lint:ci`（次の項目）/ `npm test` / `npm run build`。`build` には `.env.example` と同じキーのダミーの環境変数を渡す
-- `npm run lint` は `oxlint --fix` / `stylelint --fix` を含み、`lint:oxfmt`（`oxfmt 'src/**/*.{ts,tsx}'`）もファイルを書き換える。CI ではそのまま実行すると、直したことに気づけず通ってしまう。CI ではファイルを書き換えないスクリプト（例: `lint:ci`）を実行する。oxlint と stylelint は `--fix` を外し、oxfmt は `--check` を付ける
+- `npm run lint` は `oxlint --fix` / `stylelint --fix` を含み、`lint:oxfmt`（`oxfmt 'src/**/*.{ts,tsx}'`）もファイルを書き換える。CI ではそのまま実行すると、直したことに気づけず通ってしまう。そのため、ファイルを書き換えない `lint:ci` を `package.json` に追加し、CI ではそれを実行する
+  - 中身は `npm run lint` と同じ順の 5 つで、書き換えをやめたものにする: `typecheck` → `oxlint src`（`--fix` を外す）→ `oxfmt --check 'src/**/*.{ts,tsx}'` → `knip` → `stylelint './src/**/*.{css,scss}'`（`--fix` を外す）
+  - `typecheck` と `knip` も外さない。`next build` は型エラーをすべては報告せず、pre-commit の knip は `--include unlisted,unresolved` だけで、使われていないファイルや依存を見ないため。どちらも CI で実行しないと、確かめる場所が無くなる
 - GitHub のブランチ保護（`master`）で、CI の通過をマージの条件にする。2026-11-30 時点では、`master` に保護は設定されていない
   - 必須にするチェックは、Step 1 の PR で CI が一度動いてから選ぶ。GitHub は、一度実行されたチェックの名前しか候補に出さないため
   - 管理者にも適用する。マージの条件を例外なく守るため。緊急時は、保護を一時的に外してからマージする
   - 「マージ前にブランチを最新にする」は必須にしない。Dependabot の PR が並んだときに、1 つマージするたびに他の PR の更新と CI の再実行が要るため
-  - 以降の Step でジョブ（`browser`・`rules`・`e2e`）を足したら、そのジョブも必須のチェックに加える（毎 PR で実行しないジョブを除く）
+  - 以降の Step でジョブ（`browser`・`rules`・`e2e`）を足したら、そのジョブも必須のチェックに加える。どのジョブも毎 PR で実行する
 
 ### Step 2: ロジックのテストの穴を埋める
 
 - `@vitest/coverage-v8` を追加し、`npm run test:coverage` で HTML のレポートを出せるようにする
+- `.github/dependabot.yml` の `groups` に `vitest-major` を足す（中身は Step 3 の Dependabot の項目）。`@vitest/coverage-v8` は Vitest 本体と同じ版を要求するため、追加した時点でメジャー更新をまとめておかないと、Step 3 より前に Vitest のメジャー更新が出たときに `npm install` が ERESOLVE で失敗する
 - `redux/modules/domain/*` の reducer と selector のテストを書く
   - `selectAttendances`: パートの並び順に出欠が並ぶ。どのパートにも属さない出欠は表に出ない
   - `selectBreakdownAttendances`: 選んだ日付の出欠だけが、出席・遅刻・早退・未定・欠席に分かれる
   - 非同期処理の started / done / failed で `isLoading` が切り替わる
 - テストのタイムゾーンを固定する。`vitest.config.mts` の `test.env` に `TZ: 'Asia/Tokyo'` を指定する。`setSystemTime()` で時刻を固定しても、「今日」が何日かは TZ で決まる。CI（UTC）と手元（JST）で日付が変わる時刻が 9 時間ずれ、日付が変わる直前・直後の時刻を使うテストの結果が変わるため。利用者がいる日本の時刻に合わせる
 - `libs/dayjs` のテストを書く。`vi.useFakeTimers()` と `vi.setSystemTime()` で今日の日付を固定し、当日・前日・翌日の境界を確かめる。当日の 0:00 直後と 23:59 にも固定し、日の単位で比べていること（当日は「過去」にならない）を確かめる
-- `handleTabDown`・`hideColumns`・`showAllColumns` のテストを jsdom で書く
+- `hideColumns`・`showAllColumns` のテストを jsdom で書く
 - hooks と `libs/firestore` はこの Step では書かない。Firestore を呼ぶだけの薄い処理が多く、モックで確かめても得るものが少ないため、Step 5 の E2E で確かめる
 
 ### Step 3: Vitest Browser Mode を入れる
 
 - 追加: `@vitest/browser-playwright`、`vitest-browser-react`、`playwright`
 - `vitest.config.mts` を `test.projects` で 2 つに分ける
+  - どちらのプロジェクトにも `extends: true` を指定する。`test.projects` に直接書いたプロジェクトは、指定しないとルートの `test` の設定（`globals`・`setupFiles`・Step 2 の `env.TZ`）を引き継がない。引き継がないと `describe` などが未定義になり、TZ の固定も外れて、日付の境界のテストが UTC の CI でだけ落ちる
   - `unit`: 今の設定のまま。`*.browser.test.tsx` を除く
-  - `browser`: `*.browser.test.tsx` だけを対象に、Chromium・WebKit・Firefox の 3 つで実行する。セットアップファイルは別にする（`next/router` のモックは Browser Mode でも `vi.mock` で行える）
+  - `browser`: `*.browser.test.tsx` だけを対象に、Chromium・WebKit・Firefox の 3 つで実行する。`setupFiles` はプロジェクトの側で上書きし、別のファイルにする（`next/router` のモックは Browser Mode でも `vi.mock` で行える）
 - `npm test` は両方を実行する。`npm run test:unit` で `unit` だけを実行できるようにし、手元で素早く回せるようにする
 - 手元で初めて `npm test` を実行する前に、`npx playwright install chromium webkit firefox` でブラウザ本体を入れる必要がある。README の開発手順に追記する
 - CI では `npx playwright install --with-deps chromium webkit firefox` を実行する。ブラウザ本体をキャッシュするかは、実行時間を測ってから決める。Playwright の公式ドキュメントは、ブラウザ本体のキャッシュをあまり勧めていない。キャッシュの復元はダウンロードと時間が大差なく、`--with-deps` による OS の依存は結局毎回入れることになるため
-- `.github/dependabot.yml` の `groups` に、バージョンを揃える必要がある 2 組のグループを足す。どちらも `stylelint-major` と同じく、`development-minor-and-patch` より前に置く（グループは上から順に照合されるため）
+- `.github/dependabot.yml` の `groups` に、バージョンを揃える必要がある 2 組のグループを足す（`vitest-major` は Step 2 で先に足す）。どちらも `stylelint-major` と同じく、`development-minor-and-patch` より前に置く（グループは上から順に照合されるため）
   - `playwright`: `playwright` と `@playwright/test`（Step 5 で追加）。`update-types` を指定せず、すべての更新をまとめる。2 つの版がずれると、使うブラウザ本体の版もずれる。マイナー更新でもブラウザの版は上がる
   - `vitest-major`: パターンを `vitest*` と `@vitest/*` にし、メジャー更新をまとめる。対象は `vitest`、`vitest-browser-react`、`@vitest/browser-playwright`、`@vitest/coverage-v8`
     - `@vitest/*` は Vitest 本体と同じ版を要求する。`vitest-browser-react` は別に版を付けているが、Vitest のメジャーの範囲を peer で指定している
@@ -148,6 +155,7 @@
   - `Modal.behavior.test.tsx` の扱い: `showModal()` の偽の実装は、上のテストに置き換えて削除する。同じファイルの他のテストは、Browser Mode に移すときに落とさない
     - `close` イベントが届くまでの間に開き直したら、閉じたことを伝えない（61a6c36）
     - 閉じたときのフォーカスの戻り先（`main` に移す場合と、動かさない場合）
+    - これらのテストは、jsdom の `close()` が `close` イベントを出さないことを前提に、テストの側で `close` イベントを送っている。実際のブラウザでは `dialog.close()` が本物の `close` イベントを出すので、そのまま移すと 2 回届き、たまに失敗するテストになる。テストの側からは送らず、本物の `close` イベントを待つ形に書き直す。届くタイミングを制御できず書き直せないテストは、jsdom と偽の実装のまま残す
   - `AttendanceForm` の出欠ラジオ: 矢印キーで 出席 → 欠席 → 遅刻 → 早退 → 未定 の順に選択が移る、Tab で同じ日付の他のラジオに止まらない（3-1〜3-3）
   - `AttendanceTable`
     - 備考: 押すと開き、もう一度押すと閉じる、Esc・外側のクリックで閉じる、同時に 1 つだけ開く、ボタンの近くに表示される（1-8、5-1〜5-6）。位置は `getBoundingClientRect()` でボタンとの距離を確かめる
@@ -157,21 +165,30 @@
 
 ### Step 4: Firestore のセキュリティルールをリポジトリで管理する
 
-- 今のルールを Firebase のコンソール（Firestore → ルール）から写し、`firestore.rules` としてリポジトリに置く。この PR では中身を変えない。取り込んだ時点の本番のルールを、テストの基準にするため
+- 今のルールを Firebase のコンソール（Firestore → ルール）から写し、`firestore.rules` として置く。取り込んだ時点の本番のルールを、テストの基準にするため
+- 取り込む前に穴を塞ぐ。このリポジトリは public なので、`firestore.rules` とテストを push した時点で、ルールの中身を誰でも読める。穴が残ったまま載せると、本番で悪用できる手順を公開することになる
+  1. 写したルールを手元で読み、下の「確かめる内容」と食い違う箇所が無いかを確かめる。ルールのテストを手元のエミュレーターで実行して確かめてもよい。この時点ではブランチを push しない
+  2. 食い違う箇所があれば、手元でルールを直し、`firebase deploy --only firestore:rules` で本番に反映する。コンソールで直接編集しない（下の「デプロイ」）
+  3. 反映を確かめてから、直したルールとテストを 1 つの PR にする。PR の説明には、直した箇所と理由を書く。反映済みなので、取り込んだ時点でリポジトリのルールと本番のルールは一致する
+  - 見つかった穴は、反映するまで Issue や PR などの公開の場所に書かない
+  - テストは期待どおりの動きだけを書く。`it.fails` で穴を残すことはしない。`it.fails` は穴が残っていても通り、CI が緑のまま穴を見逃すため
 - 追加: `firebase-tools`、`@firebase/rules-unit-testing`
 - `firebase.json` に、ルールのファイルと、Firestore のエミュレーターの設定を書く。`.firebaserc` に本番のプロジェクト ID を書く（デプロイ用。ID は秘密の情報ではない）
 - ルールのテストを `src/rules/__tests__/*.rules.test.ts` に書く
-  - Vitest の `rules` プロジェクトとして分ける。エミュレーターが要るため、`npm test` には含めない。今の `include`（`src/**/__tests__/**`）にも一致するので、`unit` プロジェクトの `exclude` に `*.rules.test.ts` を足す
-  - `npm run test:rules` で `firebase emulators:exec --only firestore --project demo-vc-attendance "vitest run --project rules"` を実行する
+  - 設定は `vitest.config.mts` の `test.projects` に入れず、別のファイル `vitest.rules.config.mts` に書く。`test:rules` だけがこのファイルを読む
+    - `test.projects` に入れない理由: `npm test`（`vitest run`）は `test.projects` のすべてのプロジェクトを実行する。エミュレーターの無い `npm test` で rules のテストが走り、手元でも CI でも毎回失敗する
+    - `setupFiles` を持たせない理由: `src/setupTests.ts` は `firebase/app`・`firebase/auth`・`firebase/firestore` をモックに置き換える。引き継ぐと、書き込みがエミュレーターに届かないまま、テストが通ってしまうおそれがある。Step 3 の `extends: true` の対象にもしない
+  - ファイルの場所は今の `include`（`src/**/__tests__/**`）にも一致するので、`vitest.config.mts` の `exclude` に `*.rules.test.ts` を足す
+  - `npm run test:rules` で `firebase emulators:exec --only firestore --project demo-vc-attendance "vitest run --config vitest.rules.config.mts"` を実行する
   - プロジェクト ID は Step 5 と同じく `demo-` で始め、本番に接続しないことを保証する
 - 確かめる内容は、取り込んだルールの中身を読んで決める。少なくとも、アプリの動きから期待される次の点を確かめる
   - ログインしていない人は、イベント・出欠を読み書きできない
   - 出欠（`attendances/{eventId}/attendance/{userId}`）を書き換えられるのは本人だけ
   - パート・役割など、イベントに付随するデータの書き込みの条件
-  - 期待と違う箇所（例: 他人の出欠を書き換えられる）が見つかったら、この PR では直さない。テストに `it.fails` か TODO として残し、ルールの修正を別の PR にする。取り込みと修正を混ぜると、本番のルールとの差分を確かめにくくなるため
+  - 期待と違う箇所（例: 他人の出欠を書き換えられる）は、上の手順で、取り込む前に直して反映する
 - CI に `rules` ジョブを足す。エミュレーターの実行に Java が要るので、`actions/setup-java` で入れる
 - デプロイ
-  - ルールの変更は、`master` にマージしたあとで `firebase deploy --only firestore:rules` を手元から実行して反映する
+  - ルールの変更は、`master` にマージしたあとで `firebase deploy --only firestore:rules` を手元から実行して反映する。例外は、上の「取り込む前に穴を塞ぐ」場合だけで、PR より先に反映する
   - コンソールでルールを直接編集しない。リポジトリのルールが本番と食い違い、次のデプロイでコンソールの変更が消えるため
   - CI からの自動デプロイはこの計画では入れない（8 章）
 
@@ -190,6 +207,8 @@
   - Firebase は、`demo-` で始まるプロジェクト ID では実在のプロジェクトのリソースに一切接続しない。本番に繋がらないことを仕組みで保証でき、`localhost` の条件と二重の安全策になる
   - エミュレーターのプロジェクト ID とクライアントの設定がずれると、書き込んだデータが画面から見えなくなる。必ず揃える
 - テストのデータ: テストの前に、エミュレーターの REST API でユーザーとイベントを作る。テストのあとで消す
+  - Firestore の REST API（`/v1/projects/demo-vc-attendance/databases/(default)/documents/...`）にも `Authorization: Bearer owner` のヘッダーを付ける。エミュレーターは本番と同じルールで動くので、付けないとログインしていない書き込みとして拒否され（403）、すべての E2E がデータの準備で失敗する
+  - 後片付けは `DELETE /emulator/v1/projects/demo-vc-attendance/databases/(default)/documents` で、Firestore のデータをまとめて消す。Auth のユーザーは `DELETE /emulator/v1/projects/demo-vc-attendance/accounts` で消す
 - 権限ごとのテスト用ユーザー
   - イベントの作成: ログインしていれば誰でもできる（`Header.tsx` の「イベント作成」に条件は無い）。特別なユーザーは要らない
   - 既存イベントの日付の追加・削除: `user.id === adminuser` のときだけできる（`EventForm.tsx`）。`adminuser` は `NEXT_PUBLIC_ADMIN_USER_ID` から読む
@@ -199,7 +218,7 @@
     - `NEXT_PUBLIC_ADMIN_USER_ID` にも同じ UID を渡す
   - `NEXT_PUBLIC_*` はビルドの時点で値が埋め込まれる。E2E 用のビルドの前に、`NEXT_PUBLIC_ADMIN_USER_ID`・`NEXT_PUBLIC_USE_FIREBASE_EMULATOR`・`NEXT_PUBLIC_FIREBASE_PROJECT_ID`（`demo-` で始まる ID）を決めておく
 - 起動の構成
-  - `firebase emulators:exec --only auth,firestore "playwright test"` のように、Playwright の実行全体を外側から包む。`emulators:exec` は、渡したコマンドが終わるまでエミュレーターを動かす仕組みのため
+  - `firebase emulators:exec --only auth,firestore --project demo-vc-attendance "playwright test"` のように、Playwright の実行全体を外側から包む。`emulators:exec` は、渡したコマンドが終わるまでエミュレーターを動かす仕組みのため
   - `playwright.config.ts` の `webServer` は `next start` だけを起動する。`next dev` はページの初回コンパイルが遅く、タイムアウトしやすいため使わない
 - E2E 用のビルド
   - 環境変数を変えたビルドが要るので、CI では Step 1 の `npm run build` とは別に、もう一度ビルドする。実行時間の見積もりに入れる
@@ -215,10 +234,13 @@
   4. モーダルを開いたまま別のイベントへ移る・ブラウザの戻るで移動すると、モーダルが残っていない（2-12）
   5. ページの移動
      - ホーム、イベント詳細、設定のパートを開くと、読み込み中にスピナーが出て、読み込みが終わると消える（4-1）
-     - ホームからイベント詳細に移ると、`main` にフォーカスが移る。続けて Tab を押すと、次の要素にフォーカスリングが出る（6-1、6-2）
-     - 各ページのタイトルが「出欠さん」（7-1）
+     - ホームからイベント詳細に移ると、`main` にフォーカスが移り、`main` に枠線が出ない。`main` が `:focus-visible` に一致しないこと（`main.matches(':focus-visible')` が `false`）で確かめる。フォーカスが移ったことだけを確かめると、枠線が出るようになった回帰を見逃すため（6-1）
+     - 続けて Tab を押すと、次の要素にフォーカスリングが出る（6-2）
+     - 各ページのタイトルが「出欠さん」（7-1 のうちタイトルの確認）
   6. UID を固定したユーザーで、イベントを編集し、日付を追加・削除する
 - E2E は Chromium だけで実行する。ブラウザごとの違いは Step 3 のテストで確かめているため
+- E2E は毎 PR で実行し、`e2e` ジョブをブランチ保護の必須のチェックに加える。4 章の C の項目は PR の手動チェックリストから外すので、PR で実行しないと、回帰を誰も検出しないままマージされる
+  - 実行時間が問題になったら、PR での実行をやめるのではなく、並列化（Playwright の `workers` やジョブの分割）か、E2E の本数の見直し（細かい分岐を Step 3 のテストに移す）で縮める
 
 ### Step 6: 確認観点の運用を変える
 
@@ -250,7 +272,6 @@
 | 項目 | 選択肢 | 判断の時期 |
 |---|---|---|
 | スクリーンショットの比較（4 章の D） | Playwright の `toHaveScreenshot` で比較する。フォントの差で結果が変わらないよう、基準画像を CI と同じ Linux 環境（公式の Docker イメージ）で作る必要がある。見た目を変える PR では基準画像の更新も要る | Step 5 のあと。手動確認の残り具合を見て決める |
-| E2E を毎 PR で実行するか | 毎 PR で実行するか、`master` へのマージ後と手動の実行だけにするか。実行時間で決める | Step 5 の PR で実行時間を測ってから |
 
 ## 8. スコープ外
 
@@ -260,7 +281,6 @@
 - Vercel Preview に向けた E2E。Preview は本番の Firebase プロジェクトに接続するため
 - VoiceOver の読み上げ、ブラウザの自動入力、iOS / Android の実機での確認の自動化
 - セキュリティルールの CI からの自動デプロイ。サービスアカウントの鍵を GitHub に置く必要があるため、手元からのデプロイで運用して必要になってから検討する
-- Step 4 で見つかったルールの不備の修正。別の PR で行う
 
 ## 9. リスクと対策
 
