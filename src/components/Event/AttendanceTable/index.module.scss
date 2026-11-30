@@ -105,42 +105,35 @@
     border-top-width: 1px;
   }
 
-  // 固定列は自身の背景色が tr の .highlight を覆うため、ハイライト色を直接当てる（stylelint が :global を許可しないため属性セレクタで指定）
-  tr[class~='highlight'] .body.stickyPart,
-  tr[class~='highlight'] .body.stickyName {
+  .highlighted {
     background-color: mixin.$whiteColor;
+
+    // 固定列は横スクロールで透けないよう自身に背景色を持っていて行の色を覆うため、ハイライト色を直接当てる
+    .body.stickyPart,
+    .body.stickyName {
+      background-color: mixin.$whiteColor;
+    }
   }
 
+  // 備考は popover で最前面に出す。位置を DOM のセルに縛られないため、以前の矢印（::after）は向きが合わなくなるので付けない
   .remark {
-    position: absolute;
-    bottom: 100%;
-    left: 0;
-    z-index: mixin.$z_remark;
     width: max-content;
     min-width: 135px;
-    max-width: 300px;
+    max-width: min(300px, calc(100vw - 20px));
     padding: 5px;
+    color: mixin.$mainTextColor;
     background-color: mixin.$ternaryColor;
+    border: none;
     border-radius: 3px;
+    box-shadow: 0 3px 3px 0 rgb(0 0 0 / 50%);
 
-    &::after {
-      position: absolute;
-      bottom: -8px;
-      left: 60px;
-      width: 15px;
-      height: 15px;
-      content: '';
-      background-color: mixin.$ternaryColor;
-      border-bottom: 3px solid mixin.$ternaryColor;
-      transform: rotate(45deg);
-    }
-
-    &[data-is-shown='true'] {
-      display: block;
-    }
-
-    &[data-is-shown='false'] {
-      display: none;
+    // Anchor Positioning 未対応のブラウザ（Firefox）で inset/margin だけ上書きすると左上に取り残されるため、
+    // 対応時のみボタンのすぐ上に出し、未対応時は既定の画面中央表示に任せる（パート絞り込みと同じ）
+    @supports (position-area: block-start) {
+      inset: auto;
+      margin: 0 0 4px;
+      position-area: block-start span-inline-end;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
     }
   }
 

@@ -24,7 +24,7 @@ type Props = {
   roles: RoleItem[];
   practice: PracticeItem;
 };
-export const AttendanceTable: React.FC<Props> = React.memo(
+const AttendanceTableForEvent: React.FC<Props> = React.memo(
   ({
     user,
     event,
@@ -56,6 +56,21 @@ export const AttendanceTable: React.FC<Props> = React.memo(
       setSelectedNames([]);
     }, []);
 
+    // ハイライトは見ている人の手元だけの目印で、パートの絞り込みと同じくリロードで消える仕様のため redux や storage には置かない
+    const [highlightedUserIds, setHighlightedUserIds] = useState<ReadonlySet<string>>(new Set());
+
+    const handleToggleHighlight = useCallback((userId: string) => {
+      setHighlightedUserIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(userId)) {
+          next.delete(userId);
+        } else {
+          next.add(userId);
+        }
+        return next;
+      });
+    }, []);
+
     // 過去日の出欠は非表示にする
     useEffect(() => {
       const targetIds = event.dates.filter((date) => isBefore(date.day));
@@ -82,6 +97,8 @@ export const AttendanceTable: React.FC<Props> = React.memo(
         selectedPartNames={selectedPartNames}
         handleTogglePart={handleTogglePart}
         handleShowAllParts={handleShowAllParts}
+        highlightedUserIds={highlightedUserIds}
+        handleToggleHighlight={handleToggleHighlight}
         handleFocusPractice={handleFocusPractice}
         programs={programs}
         roles={roles}
@@ -92,4 +109,10 @@ export const AttendanceTable: React.FC<Props> = React.memo(
       />
     );
   },
+);
+
+// イベントを移っても同じコンポーネントが使い回されると、パートの絞り込みやハイライトが前のイベントのまま残り、
+// 同じ人がいれば別のイベントでもハイライトされてしまう。イベントごとに作り直して、これらの状態を初期化する
+export const AttendanceTable: React.FC<Props> = (props) => (
+  <AttendanceTableForEvent key={props.event.id} {...props} />
 );
