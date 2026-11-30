@@ -128,12 +128,17 @@
 ### Step 4: ローディング表示を作り直す
 
 - `<progress aria-label="読み込み中" className={styles.root} />`（`value` なし = indeterminate）にする
-- `conic-gradient` のリングを `rotate` でアニメーションさせる。色は `mixin.$primaryColor` と `$bgColor` を使う
+- `conic-gradient` のリングを `rotate` でアニメーションさせる
 - `@media (prefers-reduced-motion: reduce)` では止めずに回転を遅くする（6s 程度）
 - `@media (forced-colors: active)` では `forced-color-adjust: none` を指定し、システムカラーで描く
-- `background-clip: border-area`（Firefox 未対応）は `@supports` で分け、未対応なら `mask-image` で中を抜く
+- 中を抜いてリングにする（方法は実施結果を参照）
 - 2 重の `@keyframes load5` は作り直す過程で消える
 - 完了条件: OS の「視差効果を減らす」設定をオンにすると回転が遅くなること。VoiceOver で「読み込み中」と読まれること
+- 実施結果
+  - 色は計画から変えた。`$bgColor` はページの背景と同じ色で土台が見えず、`$primaryColor` の円弧は背景とのコントラストが約 1.7:1 で UI 部品の基準（3:1）に届かないため、円弧を `$quaternaryColor`（濃い茶色）、土台を `$primaryColor` を明るくした色にした
+  - 中抜きは `background-clip: border-area` を使わず、どのブラウザでも `mask-image` で描くようにした。Firefox 向けに代替が要るため、最初から一本にして `@supports` の分岐をなくした
+  - 円弧の長さを変える演出（`@property` で角度を動かすもの）は入れず、固定の円弧を回すだけにした
+  - 検証ページで Chrome・WebKit・Firefox を確かめた。3 つとも同じ見た目で、reduced-motion では 6 秒、通常は 1 秒で回る。強制カラーモードでは変更前のスピナーは消えてしまうが、変更後は円弧が見える
 
 ### Step 5: 出欠表の操作を見直す
 
@@ -169,7 +174,7 @@
 
 - 日付処理（`getDayOfTheWeek` / `getStringDate`）の `Intl.DateTimeFormat` / `padStart` 化。効果が小さいため、触るついでがあれば行う
 - `hideColumns` / `showAllColumns` の DOM 直接操作を React の state に移すこと（行ハイライトは Step 5 で state に移す）
-- 出欠登録後にイベントへ日付が追加されると、その出欠には新しい日付の項目が無く、編集フォームでその日付のラジオが未選択のまま保存できる（Step 3 の cubic のレビューで指摘）。保存ボタンの処理が `preventDefault()` するためブラウザの入力チェック（`required`）は働かず、`isAttendanceInvalid` も日付ごとの選択を見ていない。変更前（`aria-required`）から同じで、Step 3 で生まれたものではない。出欠表の列のずれなど、日付が足りない出欠の扱い全体にかかわるため別途対応する
+- 出欠登録後にイベントへ日付が追加されると、その出欠には新しい日付の項目が無く、編集フォームでその日付のラジオが未選択のまま保存できる（Step 3 の cubic のレビューで指摘）。保存ボタンの処理が `preventDefault()` するためブラウザの入力チェック（`required`）は働かず、`isAttendanceInvalid` も日付ごとの選択を見ていない。変更前（`aria-required`）から同じで、Step 3 で生まれたものではない。出欠表の列のずれなど、日付が足りない出欠の扱い全体にかかわるため、この計画の Step 7 のあとに別の PR で対応する（2026-11-30 決定）
 
 ## 5. ブランチ戦略
 
@@ -274,7 +279,7 @@ Safari は初期設定では Tab でラジオに移動しない。キーボー�
 | 4-2 | OS の「視差効果を減らす」（macOS: アクセシビリティ → ディスプレイ → 視差効果を減らす）をオンにして 4-1 を行う | スピナーは止まらず、ゆっくり回る | Chrome, Safari |
 | 4-3 | VO を起動して 4-1 を行う | 「読み込み中」と読まれる | VO |
 | 4-4 | DevTools の Rendering で「Emulate CSS media feature forced-colors: active」を指定する | スピナーが消えずに見える | Chrome |
-| 4-5 | Firefox で 4-1 を行う | 中が抜けたリングとして表示される（`mask-image` の代替表示） | Firefox |
+| 4-5 | Firefox で 4-1 を行う | 中が抜けたリングとして、Chrome・Safari と同じ見た目で表示される | Firefox |
 
 ### 7.5 Step 5: 出欠表の操作
 
