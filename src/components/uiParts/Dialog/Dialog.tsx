@@ -16,9 +16,10 @@ export const Dialog: React.FC<Props> = ({ dialogIsOpened, dialogMessage, handleC
   return (
     <Modal isOpen={dialogIsOpened} labelledBy={titleId} handleClose={handleCloseDialog}>
       <div className={styles.root}>
-        <div id={titleId} className={styles.title}>
+        {/* Heading を使うと見た目が変わるため、見出しの要素だけ h3 にして既存のスタイルを当てる。レベルは他のモーダルの見出しに揃える */}
+        <h3 id={titleId} className={styles.title}>
           {dialogMessage.title}
-        </div>
+        </h3>
         <div>{dialogMessage.description}</div>
         <SecondaryButton label="閉じる" disabled={false} handleClick={handleCloseDialog} />
       </div>
