@@ -105,6 +105,9 @@ describe('AttendanceForm の出欠ラジオ', () => {
   });
 
   it('自前の role="radio" ではなくネイティブの radio を使う', () => {
+    expect([...getRadios('d1'), ...getRadios('d2')].every((input) => input.type === 'radio')).toBe(
+      true,
+    );
     expect(container.querySelector('[role="radio"], [role="radiogroup"]')).toBeNull();
   });
 });

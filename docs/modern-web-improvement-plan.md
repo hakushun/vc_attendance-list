@@ -169,6 +169,7 @@
 
 - 日付処理（`getDayOfTheWeek` / `getStringDate`）の `Intl.DateTimeFormat` / `padStart` 化。効果が小さいため、触るついでがあれば行う
 - `hideColumns` / `showAllColumns` の DOM 直接操作を React の state に移すこと（行ハイライトは Step 5 で state に移す）
+- 出欠登録後にイベントへ日付が追加されると、その出欠には新しい日付の項目が無く、編集フォームでその日付のラジオが未選択のまま保存できる（Step 3 の cubic のレビューで指摘）。保存ボタンの処理が `preventDefault()` するためブラウザの入力チェック（`required`）は働かず、`isAttendanceInvalid` も日付ごとの選択を見ていない。変更前（`aria-required`）から同じで、Step 3 で生まれたものではない。出欠表の列のずれなど、日付が足りない出欠の扱い全体にかかわるため別途対応する
 
 ## 5. ブランチ戦略
 
