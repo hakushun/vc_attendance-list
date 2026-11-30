@@ -125,9 +125,10 @@
 
 - 追加: `@vitest/browser-playwright`、`vitest-browser-react`、`playwright`
 - `vitest.config.mts` を `test.projects` で 2 つに分ける
-  - どちらのプロジェクトにも `extends: true` を指定する。`test.projects` に直接書いたプロジェクトは、指定しないとルートの `test` の設定（`globals`・`setupFiles`・Step 2 の `env.TZ`）を引き継がない。引き継がないと `describe` などが未定義になり、TZ の固定も外れて、日付の境界のテストが UTC の CI でだけ落ちる
-  - `unit`: 今の設定のまま。`*.browser.test.tsx` を除く
-  - `browser`: `*.browser.test.tsx` だけを対象に、Chromium・WebKit・Firefox の 3 つで実行する。`setupFiles` はプロジェクトの側で上書きし、別のファイルにする（`next/router` のモックは Browser Mode でも `vi.mock` で行える）
+  - どちらのプロジェクトにも `extends: true` を指定する。`test.projects` に直接書いたプロジェクトは、指定しないとルートの設定（`globals`・Step 2 の `env.TZ`・`@` の alias）を引き継がない。引き継がないと `describe` などが未定義になり、TZ の固定も外れて、日付の境界のテストが UTC の CI でだけ落ちる
+  - `setupFiles` はルートから外し、各プロジェクトに書く。`extends: true` はルートの設定とプロジェクトの設定を合わせるとき、配列を上書きせずにつなげる。ルートに残すと、`browser` に別のファイルを指定しても `src/setupTests.ts`（Firebase のモック）が一緒に読み込まれる
+  - `unit`: 今の設定のまま（`setupFiles` は `src/setupTests.ts`）。`*.browser.test.tsx` を除く
+  - `browser`: `*.browser.test.tsx` だけを対象に、Chromium・WebKit・Firefox の 3 つで実行する。`setupFiles` には Browser Mode 用の別のファイルを指定する（`next/router` のモックは Browser Mode でも `vi.mock` で行える）
 - `npm test` は両方を実行する。`npm run test:unit` で `unit` だけを実行できるようにし、手元で素早く回せるようにする
 - 手元で初めて `npm test` を実行する前に、`npx playwright install chromium webkit firefox` でブラウザ本体を入れる必要がある。README の開発手順に追記する
 - CI では `npx playwright install --with-deps chromium webkit firefox` を実行する。ブラウザ本体をキャッシュするかは、実行時間を測ってから決める。Playwright の公式ドキュメントは、ブラウザ本体のキャッシュをあまり勧めていない。キャッシュの復元はダウンロードと時間が大差なく、`--with-deps` による OS の依存は結局毎回入れることになるため
@@ -176,9 +177,10 @@
 - `firebase.json` に、ルールのファイルと、Firestore のエミュレーターの設定を書く。`.firebaserc` に本番のプロジェクト ID を書く（デプロイ用。ID は秘密の情報ではない）
 - ルールのテストを `src/rules/__tests__/*.rules.test.ts` に書く
   - 設定は `vitest.config.mts` の `test.projects` に入れず、別のファイル `vitest.rules.config.mts` に書く。`test:rules` だけがこのファイルを読む
+    - `include` は `src/rules/__tests__/**/*.rules.test.ts` だけにする。別のファイルの設定は `vitest.config.mts` の `include` を使わず、Vitest の既定の対象（すべての `*.test.*`）になる。指定しないと、`test:rules` が今のテストもすべて実行する
     - `test.projects` に入れない理由: `npm test`（`vitest run`）は `test.projects` のすべてのプロジェクトを実行する。エミュレーターの無い `npm test` で rules のテストが走り、手元でも CI でも毎回失敗する
-    - `setupFiles` を持たせない理由: `src/setupTests.ts` は `firebase/app`・`firebase/auth`・`firebase/firestore` をモックに置き換える。引き継ぐと、書き込みがエミュレーターに届かないまま、テストが通ってしまうおそれがある。Step 3 の `extends: true` の対象にもしない
-  - ファイルの場所は今の `include`（`src/**/__tests__/**`）にも一致するので、`vitest.config.mts` の `exclude` に `*.rules.test.ts` を足す
+    - `setupFiles` を持たせない理由: `src/setupTests.ts` は `firebase/app`・`firebase/auth`・`firebase/firestore` をモックに置き換える。引き継ぐと、書き込みがエミュレーターに届かないまま、テストが通ってしまうおそれがある。`vitest.config.mts` を読み込まないので、Step 3 の設定も引き継がない
+  - ファイルの場所は `unit` の `include`（`src/**/__tests__/**`）にも一致するので、`unit` の `exclude` に `*.rules.test.ts` を足す
   - `npm run test:rules` で `firebase emulators:exec --only firestore --project demo-vc-attendance "vitest run --config vitest.rules.config.mts"` を実行する
   - プロジェクト ID は Step 5 と同じく `demo-` で始め、本番に接続しないことを保証する
 - 確かめる内容は、取り込んだルールの中身を読んで決める。少なくとも、アプリの動きから期待される次の点を確かめる
@@ -234,13 +236,15 @@
   4. モーダルを開いたまま別のイベントへ移る・ブラウザの戻るで移動すると、モーダルが残っていない（2-12）
   5. ページの移動
      - ホーム、イベント詳細、設定のパートを開くと、読み込み中にスピナーが出て、読み込みが終わると消える（4-1）
-     - ホームからイベント詳細に移ると、`main` にフォーカスが移り、`main` に枠線が出ない。`main` が `:focus-visible` に一致しないこと（`main.matches(':focus-visible')` が `false`）で確かめる。フォーカスが移ったことだけを確かめると、枠線が出るようになった回帰を見逃すため（6-1）
+     - ホームからイベント詳細に移ると、`main` にフォーカスが移り、`main` に枠線が出ない。枠線が出ないことは、`getComputedStyle(main)` の `outlineStyle` が `none`（または `outlineWidth` が `0px`）であることで確かめる。フォーカスが移ったことだけを確かめると、枠線が出るようになった回帰を見逃すため。`:focus-visible` に一致しないことでは確かめない。`:focus-visible` が表すのはブラウザがフォーカスを見せるべきかの判定で、`main:focus` に枠線を付ける CSS が入っても `false` のままになるため（6-1）
      - 続けて Tab を押すと、次の要素にフォーカスリングが出る（6-2）
      - 各ページのタイトルが「出欠さん」（7-1 のうちタイトルの確認）
   6. UID を固定したユーザーで、イベントを編集し、日付を追加・削除する
 - E2E は Chromium だけで実行する。ブラウザごとの違いは Step 3 のテストで確かめているため
 - E2E は毎 PR で実行し、`e2e` ジョブをブランチ保護の必須のチェックに加える。4 章の C の項目は PR の手動チェックリストから外すので、PR で実行しないと、回帰を誰も検出しないままマージされる
-  - 実行時間が問題になったら、PR での実行をやめるのではなく、並列化（Playwright の `workers` やジョブの分割）か、E2E の本数の見直し（細かい分岐を Step 3 のテストに移す）で縮める
+  - 実行時間が問題になったら、PR での実行をやめるのではなく、ジョブの分割か、E2E の本数の見直し（細かい分岐を Step 3 のテストに移す）で縮める
+  - 1 つのジョブの中では `workers: 1` で実行する。テストのデータは 1 つのエミュレーターを共有し、後片付けで全件を消すので、並列にすると他のテストのデータを消し合う
+  - ジョブを分けるときは、`--shard` で分けたジョブごとにエミュレーターを起動する。ジョブごとに CI のマシンが別なので、データは混ざらない。1 つのジョブの中で `workers` を増やすのは、テストごとにデータを分け（ID をテストごとに変える）、全件を消す後片付けをやめてからにする
 
 ### Step 6: 確認観点の運用を変える
 
