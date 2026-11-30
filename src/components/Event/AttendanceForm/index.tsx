@@ -35,13 +35,8 @@ export const AttendanceForm: React.FC<Props> = React.memo(
     handleUpdate,
     handleRemove,
   }) => {
-    const {
-      attendance,
-      handleChangeAttendance,
-      handleChangeRemark,
-      handleClickRadio,
-      handleKeyDownRadio,
-    } = useAttendance();
+    const { attendance, handleChangeAttendance, handleChangeRemark, handleChangeRadio } =
+      useAttendance();
     const { role, handleChangeRole } = useRole();
     const { attendanceRef, attendanceFormIsShown, handleToggleAttendanceForm } = useShow();
 
@@ -60,8 +55,7 @@ export const AttendanceForm: React.FC<Props> = React.memo(
         attendance={attendance}
         handleChangeAttendance={handleChangeAttendance}
         handleChangeRemark={handleChangeRemark}
-        handleClickRadio={handleClickRadio}
-        handleKeyDownRadio={handleKeyDownRadio}
+        handleChangeRadio={handleChangeRadio}
         role={role}
         handleChangeRole={handleChangeRole}
         attendanceRef={attendanceRef}

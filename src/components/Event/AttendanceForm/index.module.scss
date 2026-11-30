@@ -110,7 +110,9 @@
     width: 100%;
   }
 
+  // 〇×のボタンの見た目を残すため、input は視覚的にだけ隠し、選択・フォーカスの状態は label 側に :has() で当てる
   .radio {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -134,8 +136,14 @@
     }
 
     &:hover,
-    &:focus-visible {
+    &:has(:focus-visible) {
       background-color: mixin.$whiteColor;
+    }
+
+    // input を隠したことで既定のフォーカスリングが見えなくなるため、label に付け直す
+    &:has(:focus-visible) {
+      outline: 2px solid mixin.$mainTextColor;
+      outline-offset: 2px;
     }
 
     &:active {
@@ -143,7 +151,7 @@
       transform: translateY(3px);
     }
 
-    &[aria-checked='true'] {
+    &:has(:checked) {
       background-color: mixin.$ternaryColor;
       border: 2px solid mixin.$ternaryColor;
 
@@ -151,6 +159,23 @@
         background-color: mixin.$whiteColor;
       }
     }
+
+    &:has(:disabled) {
+      cursor: not-allowed;
+    }
+  }
+
+  .radioInput,
+  .visuallyHidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    white-space: nowrap;
+    border: 0;
+    clip-path: inset(50%);
   }
 
   .programItem {
