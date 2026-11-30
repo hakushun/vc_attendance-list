@@ -47,7 +47,7 @@
     "jest-environment-jsdom": "^30.5.2",
     "knip": "^6.44.2",
     "lint-staged": "^17.6.2",
-    "oxfmt": "~0.78.0",
+    "oxfmt": "~0.80.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2006",
     "redux-mock-store": "^1.5.5",
