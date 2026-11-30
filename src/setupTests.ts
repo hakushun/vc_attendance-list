@@ -1,5 +1,4 @@
 // Vitest setup file
-import '@testing-library/jest-dom/vitest';
 
 // Mock Next.js router
 vi.mock('next/router', () => ({
