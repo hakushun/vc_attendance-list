@@ -17,8 +17,10 @@
     "lint:knip:deps": "knip --include unlisted,unresolved",
     "lint:stylelint": "stylelint --fix './src/**/*.{css,scss}'",
     "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:browser": "vitest run --project browser",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage --project unit --project 'browser (chromium)'",
     "deploy": "npx vercel",
     "deploy:prod": "npx vercel --prod",
     "prepare": "husky"
@@ -40,6 +42,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vitest/browser-playwright": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "husky": "^9.1.7",
@@ -49,6 +52,7 @@
     "oxfmt": "~0.80.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2006",
+    "playwright": "^1.65.1",
     "sass": "^1.108.2",
     "serwist": "^9.6.0",
     "stylelint": "^18.1.0",
@@ -56,7 +60,8 @@
     "stylelint-config-standard-scss": "^18.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vitest-browser-react": "^2.3.0"
   },
   "dependencies": {
     "@serwist/next": "^9.6.0",

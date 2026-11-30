@@ -14,6 +14,19 @@ npm run dev
 `.env.example` はダミー値のため、`next build` は通るが Firebase には接続できない。
 `NEXT_PUBLIC_ADMIN_USER_ID` には管理者の Firebase Auth UID を設定する。設定しないと、既存イベントの日程の追加・削除ができない。
 
+## テスト
+
+```sh
+npx playwright install chromium webkit firefox # 初回だけ。Browser Mode のテストが使うブラウザ本体を入れる
+npm test               # すべてのテスト（unit と browser）
+npm run test:unit      # node / jsdom のテストだけ。ブラウザを起動しないので速い
+npm run test:browser   # 実ブラウザ（Chromium・WebKit・Firefox）のテストだけ
+npm run test:coverage  # カバレッジのレポートを coverage/ に出す
+```
+
+- 実ブラウザでしか確かめられない挙動（フォーカス、`<dialog>`、popover、キーボード操作）は、Vitest Browser Mode のテスト（`*.browser.test.tsx`）に書く
+- macOS の WebKit は Safari と同じく Tab でボタンやラジオに止まらないため、Tab の順を確かめるテストは Mac の WebKit では飛ばす。CI（Linux）の WebKit では実行される
+
 ## PWA（Service Worker）
 
 Service Worker は [Serwist](https://serwist.pages.dev/) で `src/sw.ts` からビルドする。
