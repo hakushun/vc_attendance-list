@@ -54,7 +54,7 @@ jobs:
       - run: npm ci
       # ブラウザ本体はひとまずキャッシュしない。Playwright の公式も勧めておらず（復元はダウンロードと時間が大差なく、
       # --with-deps の OS の依存は毎回入れることになる）、入れるかは実行時間を測ってから決める
-      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
 
   build:

@@ -4,7 +4,7 @@
 
 ## 1. 目的
 
-- PR ごとの手動確認の工数を減らす。`docs/modern-web-improvement-plan.md` の 7 章には 63 項目の確認観点があり、多くを Chrome・Safari・Firefox・iOS で繰り返し確かめている。#59 では、Vite で出欠表の検証ページを作って 3 つのブラウザで開く作業も手作業で行った
+- PR ごとの手動確認の工数を減らす。`docs/modern-web-improvement-plan.md` の 7 章には 63 項目の確認観点があり、多くを Chrome・Safari・Firefox・iOS で繰り返し確かめていた（Firefox は 2026-12-01 に対応ブラウザから外した）。#59 では、Vite で出欠表の検証ページを作って 3 つのブラウザで開く作業も手作業で行った
 - 実ブラウザでしか確かめられない操作（フォーカス、`<dialog>`、popover、キーボード操作）と、画面をまたぐ一連の操作を自動テストに置き換え、手動確認を自動化できない項目（VoiceOver の読み上げ、ブラウザの自動入力、iOS / Android の実機）と、Safari に依存する項目の Safari での確認だけに絞る
 - テストを手元で実行したときだけでなく、すべての PR で必ず実行されるようにする
 
@@ -12,11 +12,12 @@
 
 | 項目 | 方針 |
 |---|---|
+| 対応ブラウザ | Chrome（Android を含む）と Safari（iOS を含む）。Firefox は 2026-12-01 に対応ブラウザから外した。自動テスト・手動確認のどちらでも確かめない。Firefox 向けに入れた CSS の代替（Anchor Positioning が無いときの表示など）は消さずに残すが、壊れても直さない |
 | CI | GitHub Actions で、lint（ファイルを書き換えない `lint:ci`）・`npm test`・`npm run build` を PR ごとに実行する。最初に入れ、以降のステップの前提にする |
 | マージの条件 | `master` のブランチ保護で、CI の通過を必須にする。管理者にも適用する |
 | ロジックのテスト | 今の Vitest（node / jsdom）のまま、テストの無いモジュールを埋める |
 | Firestore のセキュリティルール | コンソールで管理している今のルールをリポジトリに取り込み、リポジトリを正とする。エミュレーターでルールのテストを書き、E2E も本番と同じルールで動かす。コンソールでの直接の編集はやめる |
-| 実ブラウザでのコンポーネントのテスト | **Vitest Browser Mode**（provider は Playwright、Chromium・WebKit・Firefox）を使う。Vite の上で描画するため、#59 で手作業で作った検証ページがそのままテストになる。設定・書き方・`npm test` の入口を今の Vitest と共有できる |
+| 実ブラウザでのコンポーネントのテスト | **Vitest Browser Mode**（provider は Playwright、Chromium・WebKit）を使う。Vite の上で描画するため、#59 で手作業で作った検証ページがそのままテストになる。設定・書き方・`npm test` の入口を今の Vitest と共有できる |
 | 画面をまたぐ操作のテスト | **Playwright Test** と **Firebase Local Emulator Suite**（Auth・Firestore）で E2E を書く。Browser Mode と同じ Playwright のブラウザを使える |
 | E2E の本数 | 主要な流れだけに絞る（5 章の Step 5）。細かい分岐はコンポーネントのテストで確かめる。E2E は遅く、壊れやすく、保守が重いため |
 | Testing Library の導入 | 採用しない。Browser Mode では `vitest-browser-react` の `render` と `page` のロケーター・`userEvent` を使う。jsdom のテストは今の `createRoot` と `act` の書き方を続ける。master で `@testing-library/jest-dom` を外したばかりで、書き方を 3 系統にしたくないため |
@@ -58,14 +59,14 @@
 
 ## 4. 手動確認観点の振り分け
 
-`docs/modern-web-improvement-plan.md` の 7 章の 63 項目を、自動化の手段ごとに分けた。
+`docs/modern-web-improvement-plan.md` の 7 章の 63 項目のうち、Firefox だけを対象にした 4-5・5-6 を除く 61 項目を、自動化の手段ごとに分けた。
 
 | 区分 | 手段 | 項目 | 件数 |
 |---|---|---|---|
 | A | jsdom（今の Vitest） | 2-6、3-6、3-9、5-7、5-10、5-11、5-12、5-14。多くはテスト済み | 8 |
-| B | Vitest Browser Mode | 1-8、2-2、2-3、2-4a、2-4b、2-5、2-7、2-14、3-1〜3-5、4-2、4-4、5-1〜5-6、5-8 | 22 |
+| B | Vitest Browser Mode | 1-8、2-2、2-3、2-4a、2-4b、2-5、2-7、2-14、3-1〜3-5、4-2、4-4、5-1〜5-5、5-8 | 21 |
 | C | Playwright E2E | 2-12、2-13、3-7、3-8、4-1、5-13、6-1、6-2、7-1。加えて、ログイン → 出欠の登録 → 出欠表に反映 → export の流れ | 9 |
-| D | スクリーンショットの比較（未決） | 2-1、3-11、4-5、5-9、6-5（「見た目が変更前と同じ」項目） | 5 |
+| D | スクリーンショットの比較（未決） | 2-1、3-11、5-9、6-5（「見た目が変更前と同じ」項目） | 4 |
 | E | 手動のまま残す | VoiceOver（1-1、2-8、2-9、3-10、4-3）、自動入力・パスワードの保存（1-2〜1-7）、iOS / Android の実機（2-10、2-11、6-3、6-4、7-2、7-4）、Safari に固有の挙動（6-6）、ファビコン（7-3） | 19 |
 
 - 1-8 は #59 で備考が popover になったため B に置く。jsdom は `popovertarget` を処理しない
@@ -73,21 +74,19 @@
 - 7-1 は、タブのタイトルだけを E2E で確かめる。もう半分の「開発サーバーのコンソールに `<title>` の警告が出ない」は、E2E が `next dev` ではなく `next start` で動くため確かめられない。この部分は手動の確認に残す
 - 2-14（モーダルが出欠表の sticky ヘッダー・固定列より手前に出る）は、Browser Mode で `AttendanceTable` と `Modal` を同じ画面に描画し、`document.elementFromPoint()` で重なった位置の最前面がモーダルであることを確かめる
 - 4-2（視差効果を減らす）と 4-4（`forced-colors`）は、Playwright のメディア機能のエミュレーションで確かめる（5 章 Step 3 のカスタムコマンド）
-- 4-5（Firefox でも Chrome・Safari と同じ見た目）は見た目の比較のため D に置く
 - 6-6 は Safari のクリック時の枠に関する項目で、Playwright の WebKit は Safari と同じではないため E に置く
 - E の VoiceOver の項目は、Browser Mode でアクセシビリティツリー上の名前と役割を確かめることで、構造の回帰だけは自動で検出できる。実際の読み上げは手動で確認する
 - B・C のうち、確認環境に Safari を含む項目は、自動テストが通っても Safari での手動確認を残す（9 章の「WebKit の Playwright 版と実際の Safari で挙動が違う」）。次の 17 項目
   - B: 2-2、2-3、2-4a、2-4b、2-5、3-1、3-2、3-4、3-5、4-2、5-1、5-2、5-5、5-8
   - C: 4-1、6-1、6-2（E2E は Chromium だけで実行するため）
-  - 4-1 は確認環境に Firefox も含む。Firefox での確認は、手動で残る 4-5（Firefox で 4-1 を行う）で兼ねる。この 1 項目のために、E2E を Firefox でも実行する準備（ブラウザとエミュレーターの組み合わせ）を増やさない。D を自動化するときは、4-1 の Firefox での確認の扱いも決め直す
   - 3-4 と 5-8 は iOS での確認も残す
   - Step 3 で WebKit の実行から外した項目も、Safari での手動確認が残る
-  - これらは、Chrome・Firefox での確認を自動テストに任せ、手動では Safari（と iOS）だけを確かめる
-- A〜C の 39 項目のうち、手動確認から完全に外れるのは 21 項目の見込み。手動確認として残るのは次のとおり
+  - これらは、Chrome での確認を自動テストに任せ、手動では Safari（と iOS）だけを確かめる
+- A〜C の 38 項目のうち、手動確認から完全に外れるのは 20 項目の見込み。手動確認として残るのは次のとおり
   - E の 19 項目
   - 上の 17 項目の、Safari（と iOS）での確認
   - 7-1 の、開発サーバーのコンソールの確認
-  - D を自動化しない場合は D の 5 項目
+  - D を自動化しない場合は D の 4 項目
 
 ## 5. 実施ステップ
 
@@ -128,10 +127,10 @@
   - どちらのプロジェクトにも `extends: true` を指定する。`test.projects` に直接書いたプロジェクトは、指定しないとルートの設定（`globals`・Step 2 の `env.TZ`・`@` の alias）を引き継がない。引き継がないと `describe` などが未定義になり、TZ の固定も外れて、日付の境界のテストが UTC の CI でだけ落ちる
   - `setupFiles` はルートから外し、各プロジェクトに書く。`extends: true` はルートの設定とプロジェクトの設定を合わせるとき、配列を上書きせずにつなげる。ルートに残すと、`browser` に別のファイルを指定しても `src/setupTests.ts`（Firebase のモック）が一緒に読み込まれる
   - `unit`: 今の設定のまま（`setupFiles` は `src/setupTests.ts`）。`*.browser.test.tsx` を除く
-  - `browser`: `*.browser.test.tsx` だけを対象に、Chromium・WebKit・Firefox の 3 つで実行する。`setupFiles` には Browser Mode 用の別のファイルを指定する（`next/router` のモックは Browser Mode でも `vi.mock` で行える）
+  - `browser`: `*.browser.test.tsx` だけを対象に、Chromium・WebKit の 2 つで実行する。`setupFiles` には Browser Mode 用の別のファイルを指定する（`next/router` のモックは Browser Mode でも `vi.mock` で行える）
 - `npm test` は両方を実行する。`npm run test:unit` で `unit` だけを実行できるようにし、手元で素早く回せるようにする
-- 手元で初めて `npm test` を実行する前に、`npx playwright install chromium webkit firefox` でブラウザ本体を入れる必要がある。README の開発手順に追記する
-- CI では `npx playwright install --with-deps chromium webkit firefox` を実行する。ブラウザ本体をキャッシュするかは、実行時間を測ってから決める。Playwright の公式ドキュメントは、ブラウザ本体のキャッシュをあまり勧めていない。キャッシュの復元はダウンロードと時間が大差なく、`--with-deps` による OS の依存は結局毎回入れることになるため
+- 手元で初めて `npm test` を実行する前に、`npx playwright install chromium webkit` でブラウザ本体を入れる必要がある。README の開発手順に追記する
+- CI では `npx playwright install --with-deps chromium webkit` を実行する。ブラウザ本体をキャッシュするかは、実行時間を測ってから決める。Playwright の公式ドキュメントは、ブラウザ本体のキャッシュをあまり勧めていない。キャッシュの復元はダウンロードと時間が大差なく、`--with-deps` による OS の依存は結局毎回入れることになるため
 - `.github/dependabot.yml` の `groups` に、バージョンを揃える必要がある 2 組のグループを足す（`vitest-major` は Step 2 で先に足す）。どちらも `stylelint-major` と同じく、`development-minor-and-patch` より前に置く（グループは上から順に照合されるため）
   - `playwright`: `playwright` と `@playwright/test`（Step 5 で追加）。`update-types` を指定せず、すべての更新をまとめる。2 つの版がずれると、使うブラウザ本体の版もずれる。マイナー更新でもブラウザの版は上がる
   - `vitest-major`: パターンを `vitest*` と `@vitest/*` にし、メジャー更新をまとめる。対象は `vitest`、`vitest-browser-react`、`@vitest/browser-playwright`、`@vitest/coverage-v8`
@@ -262,7 +261,7 @@
 | 自動（Step 2） | カバレッジのレポートで、`redux/modules/domain` と `libs/dayjs` が計測の対象になっている |
 | 手動（Step 2） | `isBefore` の `dayjs(date1).isBefore(dayjs(), 'day')` から `'day'` を一時的に外し、境界のテストが失敗することを確かめる。外すとミリ秒単位の比較になり、当日の日付が「過去」として扱われる |
 | 手動（Step 2） | `TZ=UTC npm test` と `TZ=Asia/Tokyo npm test` の両方で、すべてのテストが通ることを確かめる（設定ファイルの TZ の固定が、実行環境の TZ より優先されていることの確認） |
-| 自動（Step 3） | `browser` プロジェクトのテストが 3 つのブラウザすべてで通る |
+| 自動（Step 3） | `browser` プロジェクトのテストが 2 つのブラウザの両方で通る |
 | 手動（Step 3） | `Modal` の `showModal()` を `show()` に一時的に変え、フォーカスの閉じ込めのテストが失敗することを確かめる（モーダルとして開いていないことを検出できるか） |
 | 手動（Step 1） | ブランチ保護の設定後、CI が失敗した PR の「Merge」ボタンが、管理者のアカウントでも押せないことを確かめる |
 | 自動（Step 4） | `npm run test:rules` が CI で通る |

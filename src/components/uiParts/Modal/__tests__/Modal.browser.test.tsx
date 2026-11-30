@@ -48,7 +48,7 @@ const Harness = ({ showOpener = true, handleClose = () => {}, setOpenRef }: Harn
 
 const getDialog = () => document.querySelector('dialog')!;
 const isInsideDialog = (element: Element) => getDialog().contains(element);
-// dialog 自体にフォーカスが移ることがある（Firefox の Shift+Tab）。中の部品の巡回を確かめるため、名前を数えるときは除く
+// dialog 自体にフォーカスが移ることがある（WebKit）。中の部品の巡回を確かめるため、名前を数えるときは除く
 const namesOf = (elements: Element[]) =>
   new Set(
     elements
@@ -82,7 +82,7 @@ describe('Modal（実ブラウザ）', () => {
     expect(namesOf(focused)).toEqual(new Set(['入力欄', '保存', '閉じる']));
   });
 
-  // 先頭から Shift+Tab で iframe の外に出たあと戻ってくる位置はブラウザごとに違う（Firefox は先頭の部品に戻る）ため、
+  // 先頭から Shift+Tab で iframe の外に出たあと戻ってくる位置はブラウザごとに違うため、
   // 最後の部品から始めて逆順にたどれることを確かめる
   it.skipIf(tabSkipsButtons)('Shift+Tab でフォーカスがモーダルの中だけを巡回する', async () => {
     await render(<Harness />);

@@ -17,10 +17,10 @@ npm run dev
 ## テスト
 
 ```sh
-npx playwright install chromium webkit firefox # Browser Mode のテストが使うブラウザ本体を入れる。初回と、playwright を更新したあとに実行する
+npx playwright install chromium webkit # Browser Mode のテストが使うブラウザ本体を入れる。初回と、playwright を更新したあとに実行する
 npm test               # すべてのテスト（unit と browser）
 npm run test:unit      # node / jsdom のテストだけ。ブラウザを起動しないので速い
-npm run test:browser   # 実ブラウザ（Chromium・WebKit・Firefox）のテストだけ
+npm run test:browser   # 実ブラウザ（Chromium・WebKit）のテストだけ
 npm run test:coverage  # カバレッジのレポートを coverage/ に出す
 ```
 

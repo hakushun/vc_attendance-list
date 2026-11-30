@@ -77,8 +77,9 @@ export default defineConfig({
               // 日付を扱うテストのために、ブラウザの TZ も unit と同じく日本の時刻に固定する
               contextOptions: { timezoneId: 'Asia/Tokyo' },
             }),
-            // フォーカスや <dialog>・popover の挙動はブラウザごとに違いが出るため、3 つで確かめる
-            instances: [{ browser: 'chromium' }, { browser: 'webkit' }, { browser: 'firefox' }],
+            // フォーカスや <dialog>・popover の挙動はブラウザごとに違いが出るため、対応ブラウザ（Chrome・Safari）に
+            // 当たる 2 つで確かめる。Firefox は対応ブラウザから外したため実行しない
+            instances: [{ browser: 'chromium' }, { browser: 'webkit' }],
             commands: { emulateMedia },
           },
         },
