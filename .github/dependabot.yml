@@ -11,6 +11,12 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # @types/node は engines.node（26.x）と同じメジャーに揃える。型だけ先に上がると実行環境に無い API でも
+      # 型チェックを通ってしまうため、メジャー更新は Dependabot に任せず Node 本体を上げるときに手動で行う
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
     # マイナー・パッチは本番依存と開発依存ごとに 1 つの PR にまとめ、PR の数を抑える。
     # メジャーは破壊的変更の確認が必要なため、グループにせずパッケージごとの PR にする
     groups:
