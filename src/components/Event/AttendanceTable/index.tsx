@@ -1,9 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAttendance } from '../../../hooks/useAttendance';
 import { useProgram } from '../../../hooks/useProgram';
 import { isBefore } from '../../../libs/dayjs/isBefore';
+import { getSelectedPartNames } from '../../../libs/utils/getSelectedPartNames';
 import type { Attendance } from '../../../redux/modules/app/attendance';
 import type { Event } from '../../../redux/modules/app/event';
+import type { Part } from '../../../redux/modules/app/part';
 import type { ProgramItem } from '../../../redux/modules/app/program';
 import type { RoleItem } from '../../../redux/modules/app/role';
 import type { Userdata } from '../../../redux/modules/app/user';
@@ -15,6 +17,7 @@ type Props = {
   user: Userdata;
   event: Event;
   attendances: Attendance[];
+  parts: Part[];
   isLoading: boolean;
   handleFocusPractice: (_id: string) => void;
   programs: ProgramItem[];
@@ -22,9 +25,36 @@ type Props = {
   practice: PracticeItem;
 };
 export const AttendanceTable: React.FC<Props> = React.memo(
-  ({ user, event, attendances, isLoading, handleFocusPractice, programs, roles, practice }) => {
+  ({
+    user,
+    event,
+    attendances,
+    parts,
+    isLoading,
+    handleFocusPractice,
+    programs,
+    roles,
+    practice,
+  }) => {
     const { handleFocusAttendance } = useAttendance();
     const { selectedId, handleFocusProgram } = useProgram();
+    // 表示の絞り込みは出欠表の中だけで使い、リロードで全表示に戻す仕様のため redux や storage には置かない
+    const [selectedNames, setSelectedNames] = useState<string[]>([]);
+    const selectedPartNames = useMemo(
+      () => getSelectedPartNames(selectedNames, parts),
+      [selectedNames, parts],
+    );
+
+    const handleTogglePart = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+      const { value, checked } = e.target;
+      setSelectedNames((prev) =>
+        checked ? [...prev, value] : prev.filter((name) => name !== value),
+      );
+    }, []);
+
+    const handleShowAllParts = useCallback(() => {
+      setSelectedNames([]);
+    }, []);
 
     // 過去日の出欠は非表示にする
     useEffect(() => {
@@ -48,6 +78,10 @@ export const AttendanceTable: React.FC<Props> = React.memo(
         user={user}
         event={event}
         attendances={attendances}
+        parts={parts}
+        selectedPartNames={selectedPartNames}
+        handleTogglePart={handleTogglePart}
+        handleShowAllParts={handleShowAllParts}
         handleFocusPractice={handleFocusPractice}
         programs={programs}
         roles={roles}

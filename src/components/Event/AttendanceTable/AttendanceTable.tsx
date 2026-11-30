@@ -1,15 +1,17 @@
 import clsx from 'clsx';
-import React from 'react';
+import React, { useId } from 'react';
 import { getDayOfTheWeek } from '../../../libs/dayjs/getDayOfTheWeek';
 import { convertAttendance } from '../../../libs/utils/convertAttendance';
 import { convertOccuoation } from '../../../libs/utils/convertOccupation';
 import { getRoleValue } from '../../../libs/utils/getRoleValue';
+import { isPartShown } from '../../../libs/utils/getSelectedPartNames';
 import { hideColumns } from '../../../libs/utils/hideColumns';
 import { showAllColumns } from '../../../libs/utils/showAllColumns';
 import { toggleAttendanceRemark } from '../../../libs/utils/toggleAttendanceRemark';
 import { exportToExcel } from '../../../libs/xlsx/exportToExcel';
 import type { Attendance } from '../../../redux/modules/app/attendance';
 import type { Event } from '../../../redux/modules/app/event';
+import type { Part } from '../../../redux/modules/app/part';
 import type { ProgramItem } from '../../../redux/modules/app/program';
 import type { RoleItem } from '../../../redux/modules/app/role';
 import type { Userdata } from '../../../redux/modules/app/user';
@@ -24,6 +26,10 @@ type Props = {
   user: Userdata;
   event: Event;
   attendances: Attendance[];
+  parts: Part[];
+  selectedPartNames: string[];
+  handleTogglePart: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleShowAllParts: () => void;
   handleFocusPractice: (_id: string) => void;
   programs: ProgramItem[];
   roles: RoleItem[];
@@ -40,6 +46,10 @@ export const AttendanceTable: React.FC<Props> = React.memo(
     user,
     event,
     attendances,
+    parts,
+    selectedPartNames,
+    handleTogglePart,
+    handleShowAllParts,
     handleFocusPractice,
     programs,
     roles,
@@ -48,6 +58,9 @@ export const AttendanceTable: React.FC<Props> = React.memo(
     selectedId,
     handleFocusProgram,
   }) => {
+    const partFilterId = useId();
+    const selectedCount = selectedPartNames.length;
+
     return (
       <Sectioning id="attendance_table">
         <Heading level={3} label={`${event.title}の出欠表`} />
@@ -92,7 +105,17 @@ export const AttendanceTable: React.FC<Props> = React.memo(
               </tr>
               <tr>
                 <th className={clsx(styles.cell, styles.head, styles.narrow, styles.stickyPart)}>
-                  パート
+                  {/* export はこのセルの文字列をそのまま書き出すため、▾ や選択数は CSS の ::after で表示して文字列に含めない */}
+                  <button
+                    type="button"
+                    popoverTarget={partFilterId}
+                    className={styles.partFilterTrigger}
+                    data-count={selectedCount}
+                    aria-label={
+                      selectedCount > 0 ? `パート（${selectedCount}件選択中）` : 'パート'
+                    }>
+                    パート
+                  </button>
                 </th>
                 <th className={clsx(styles.cell, styles.head, styles.stickyName)}>名前</th>
                 <th className={clsx(styles.cell, styles.head)}>
@@ -137,8 +160,10 @@ export const AttendanceTable: React.FC<Props> = React.memo(
             </thead>
             <tbody>
               {attendances.map((attendance) => (
+                // 行を描画しない方式だと、DOM に直接付けている列の非表示やハイライトが再表示時に失われるため hidden で隠す
                 <tr
                   key={attendance.userId}
+                  hidden={!isPartShown(attendance.part, selectedPartNames)}
                   onClick={(e) => e.currentTarget.classList.toggle('highlight')}>
                   <td className={clsx(styles.cell, styles.body, styles.narrow, styles.stickyPart)}>
                     {attendance.part}
@@ -190,6 +215,30 @@ export const AttendanceTable: React.FC<Props> = React.memo(
               ))}
             </tbody>
           </table>
+        </div>
+        {/* table の中に置くと export されるセルにチェックボックスのラベルが混ざるため、table の外に置く */}
+        <div id={partFilterId} popover="auto" className={styles.partFilterPanel}>
+          <fieldset className={styles.partFilterFieldset}>
+            <legend className={styles.partFilterLegend}>表示するパート</legend>
+            {parts.map((part) => (
+              <label key={part.id} className={styles.partFilterOption}>
+                <input
+                  type="checkbox"
+                  value={part.name}
+                  checked={selectedPartNames.includes(part.name)}
+                  onChange={handleTogglePart}
+                />
+                {part.name}
+              </label>
+            ))}
+          </fieldset>
+          <button
+            type="button"
+            className={styles.partFilterReset}
+            disabled={selectedCount === 0}
+            onClick={handleShowAllParts}>
+            すべて表示
+          </button>
         </div>
       </Sectioning>
     );

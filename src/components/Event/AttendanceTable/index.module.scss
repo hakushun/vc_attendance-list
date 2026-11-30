@@ -100,7 +100,8 @@
     }
   }
 
-  tbody tr:first-child .body {
+  // パートの絞り込みで先頭行が hidden になっても上端の罫線が残るよう、:first-child ではなく表示中の先頭行を対象にする
+  tbody tr:nth-child(1 of :not([hidden])) .body {
     border-top-width: 1px;
   }
 
@@ -161,5 +162,83 @@
       border: 2px solid mixin.$mainTextColor;
       border-radius: 3px;
     }
+  }
+}
+
+.partFilterTrigger {
+  width: 100%;
+  padding: 5px 2px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  background-color: mixin.$whiteColor;
+  border: 1px solid mixin.$mainTextColor;
+  border-radius: 3px;
+
+  &::after {
+    content: '▾';
+  }
+
+  &:not([data-count='0'])::after {
+    content: '(' attr(data-count) ')▾';
+  }
+
+  &:hover,
+  &:focus-visible {
+    background-color: color.adjust(mixin.$bgColor, $lightness: -20%);
+  }
+}
+
+.partFilterPanel {
+  min-width: 160px;
+  max-height: 60vh;
+  padding: 10px;
+  overflow-y: auto;
+  font-size: mixin.rem(14);
+  color: mixin.$mainTextColor;
+  background-color: mixin.$whiteColor;
+  border: 1px solid mixin.$mainTextColor;
+  border-radius: 3px;
+  box-shadow: 0 3px 3px 0 rgb(0 0 0 / 50%);
+}
+
+// Anchor Positioning 未対応のブラウザ（Firefox）で inset/margin だけ上書きすると左上に取り残されるため、対応時のみボタン直下に出し、未対応時は既定の画面中央表示に任せる
+@supports (position-area: block-end) {
+  .partFilterPanel {
+    inset: auto;
+    margin: 4px 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+.partFilterFieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.partFilterLegend {
+  margin-bottom: 6px;
+  font-weight: bold;
+}
+
+.partFilterOption {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.partFilterReset {
+  width: 100%;
+  padding: 3px 0;
+  margin-top: 10px;
+  font-weight: bold;
+  background-color: mixin.$ternaryColor;
+  border-radius: 3px;
+
+  &:disabled {
+    cursor: not-allowed;
+    background-color: mixin.$disabledColor;
   }
 }
