@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import type { AppProps } from 'next/app';
+import Head from 'next/head';
 import { SerwistProvider } from '@serwist/next/react';
 import { Provider } from 'react-redux';
 import { useAppDispatch } from '../hooks/useAppDispatch';
@@ -32,9 +33,15 @@ function AppContent({ Component, pageProps }: AppProps): React.ReactElement {
   }, []);
 
   return (
-    <Layout>
-      <Component {...pageProps} />
-    </Layout>
+    <>
+      <Head>
+        <title>出欠さん</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
+      <Layout>
+        <Component {...pageProps} />
+      </Layout>
+    </>
   );
 }
 

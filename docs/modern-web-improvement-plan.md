@@ -179,6 +179,12 @@
 - `<title>` を `_app.tsx` の `next/head` に移す
 - `shrink-to-fit=no`、`msapplication-*`、180×180 以外の `apple-touch-icon` を削除する（`public/pwa/` の画像は manifest から参照されているものを残す）
 - 完了条件: ホーム画面に追加したときのアイコンとタイトルが変わらないこと（iOS・Android）
+- 実施結果
+  - `<title>` や `<meta>` が `<Head />` の中ではなく `<html>` の直下に並んでいた。ブラウザが HTML を読むときに `<head>` に移すため動いてはいたが、構造として誤っていたので `<Head>` の中に入れた
+  - viewport の `<meta>` も、`<title>` と同じく Next.js が `_document` に書かないよう求めているため `_app.tsx` に移し、`shrink-to-fit=no` を外した
+  - 存在しないファイルを指す参照が 2 つあった（`apple-icon-120x120.png`。実際のファイル名は `apple-icon-120x129.png`。`msapplication-TileImage` の `/ms-icon-144x144.png`。実際は `/pwa/` の下）。どちらも削除したタグに含まれていたため解消した
+  - どこからも参照されなくなったアイコン画像（180×180 以外の `apple-icon-*`、`apple-icon.png`、`ms-icon-*`）を削除した。Service Worker が最初にキャッシュするファイルが 57 個（2.38 MB）から 44 個（2 MB）に減った
+  - ビルドした `/login` の HTML で、`<title>` が `<head>` の中に 1 つだけ出ること、`</head>` と `<body>` の間に何も無いこと、`msapplication` のタグが無いことを確かめた
 
 ### スコープ外（記録のみ）
 
@@ -328,3 +334,4 @@ Safari は初期設定では Tab でラジオに移動しない。キーボー�
 | 7-1 | 各ページを開く | タブのタイトルが「出欠さん」。開発サーバーのコンソールに `<title>` の警告が出ない | Chrome |
 | 7-2 | ホーム画面に追加する | アイコンと名前（出欠さん）が変更前と同じ。開くとブラウザの UI なしで起動する | iOS, Android |
 | 7-3 | ブラウザのタブのファビコンを見る | 変更前と同じアイコンが出る | Chrome, Safari |
+| 7-4 | ホーム画面に追加して起動したアプリを、スマホの画面幅で操作する | 拡大・縮小やレイアウトが変更前と同じ（viewport の指定を `_app` に移したため） | iOS, Android |
