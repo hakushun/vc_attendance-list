@@ -14,6 +14,10 @@ describe('getSelectedPartNames', () => {
   it('改名・削除などで存在しなくなったパート名は選択から除く', () => {
     expect(getSelectedPartNames(['Hr', 'Ob'], parts)).toEqual(['Ob']);
   });
+  it('同名のパートが複数あっても選択したパート名は1つとして返す', () => {
+    const duplicatedParts: Part[] = [...parts, { id: '01F937G3VM7M7HZ9QMRVM02E07', name: 'Fl' }];
+    expect(getSelectedPartNames(['Fl'], duplicatedParts)).toEqual(['Fl']);
+  });
   it('未選択なら空配列を返す', () => {
     expect(getSelectedPartNames([], parts)).toEqual([]);
   });

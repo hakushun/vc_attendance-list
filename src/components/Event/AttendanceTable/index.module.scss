@@ -190,11 +190,13 @@
 
 .partFilterPanel {
   min-width: 160px;
+  max-width: calc(100vw - 20px);
   max-height: 60vh;
   padding: 10px;
   overflow-y: auto;
   font-size: mixin.rem(14);
   color: mixin.$mainTextColor;
+  overflow-wrap: anywhere;
   background-color: #fff;
   border: 1px solid mixin.$mainTextColor;
   border-radius: 3px;
