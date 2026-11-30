@@ -10,6 +10,7 @@
     "start": "next start",
     "typecheck": "tsc -p . --noEmit",
     "lint": "npm run typecheck && npm run lint:oxlint && npm run lint:oxfmt && npm run lint:knip && npm run lint:stylelint",
+    "lint:ci": "npm run typecheck && oxlint src && oxfmt --check 'src/**/*.{ts,tsx}' && knip && stylelint './src/**/*.{css,scss}'",
     "lint:oxlint": "oxlint --fix src",
     "lint:oxfmt": "oxfmt 'src/**/*.{ts,tsx}'",
     "lint:knip": "knip",
