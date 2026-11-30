@@ -22,10 +22,24 @@ npm test               # すべてのテスト（unit と browser）
 npm run test:unit      # node / jsdom のテストだけ。ブラウザを起動しないので速い
 npm run test:browser   # 実ブラウザ（Chromium・WebKit）のテストだけ
 npm run test:coverage  # カバレッジのレポートを coverage/ に出す
+npm run test:rules     # Firestore のセキュリティルールのテスト。エミュレーターを動かすため Java（21 以上）が要る
 ```
 
 - 実ブラウザでしか確かめられない挙動（フォーカス、`<dialog>`、popover、キーボード操作）は、Vitest Browser Mode のテスト（`*.browser.test.tsx`）に書く
 - macOS の WebKit は Safari と同じく Tab でボタンやラジオに止まらないため、Tab の順を確かめるテストは Mac の WebKit では飛ばす。CI（Linux）の WebKit では実行される
+
+## Firestore のセキュリティルール
+
+ルールは `firestore.rules` で管理し、リポジトリの内容を正とする。Firebase のコンソールでは直接編集しない（次のデプロイでコンソールの変更が消えるため）。
+
+変更は PR で `npm run test:rules` を通し、`master` にマージしたあとで手元から反映する。
+
+```sh
+npx firebase login
+npx firebase deploy --only firestore:rules
+```
+
+デプロイの前に、コンソールのルールが前回のデプロイから変わっていないことを確かめる。変わっていたら、先にリポジトリに取り込む。
 
 ## PWA（Service Worker）
 
