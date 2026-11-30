@@ -127,6 +127,15 @@
 
 完了条件: 5 章の確認がすべて通り、`npm ci` が `--legacy-peer-deps` なしで成功する
 
+#### 実施結果
+
+- Dependabot に #32 の rebase を依頼したが、すぐには反映されなかった。計画書に結果を残すため、同じ変更（`typescript` を `^7.0.2` に上げる）で作り直した
+- コードと `tsconfig.json` の修正は不要だった
+- `npm ci` は `--legacy-peer-deps` なしで成功した。`package-lock.json` の差分は、TypeScript 7 のプラットフォームごとのネイティブバイナリ（optionalDependencies）の追加が大半
+- `npm run typecheck` / `npm test`（28 ファイル・185 件）/ `npm run lint` が成功した
+- ソースコードとテストファイルに型エラーを一時的に入れると、`npm run typecheck` と `next build` の両方が検出して失敗した。TypeScript 7 でも型チェックが効いていることを確認した
+- ローカルの `next build` は型チェックとコンパイルまで成功した（それ以降は PR 1 と同じく、Firebase の環境変数が無いため失敗する）
+
 ## 5. 検証方法
 
 | 種別 | 内容 |
