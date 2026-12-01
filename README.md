@@ -23,9 +23,11 @@ npm run test:unit      # node / jsdom のテストだけ。ブラウザを起動
 npm run test:browser   # 実ブラウザ（Chromium・WebKit）のテストだけ
 npm run test:coverage  # カバレッジのレポートを coverage/ に出す
 npm run test:rules     # Firestore のセキュリティルールのテスト。エミュレーターを動かすため Java（21 以上）が要る
+npm run test:e2e       # Playwright の E2E。Firebase のエミュレーター（Auth・Firestore）に向けて build し直してから実行する。Java（21 以上）と `npx playwright install chromium` が要る
 ```
 
 - 実ブラウザでしか確かめられない挙動（フォーカス、`<dialog>`、popover、キーボード操作）は、Vitest Browser Mode のテスト（`*.browser.test.tsx`）に書く
+- 画面をまたぐ一連の操作（ログイン、出欠の登録、ページの移動など）は、E2E（`e2e/*.spec.ts`）に書く。本番の Firebase には接続せず、`demo-` で始まるプロジェクト ID のエミュレーターだけを使う
 - macOS の WebKit は Safari と同じく Tab でボタンやラジオに止まらないため、Tab の順を確かめるテストは Mac の WebKit では飛ばす。CI（Linux）の WebKit では実行される
 
 ## Firestore のセキュリティルール
