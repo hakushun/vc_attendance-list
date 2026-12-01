@@ -28,6 +28,7 @@ npm run test:e2e       # Playwright の E2E。Firebase のエミュレーター�
 
 - 実ブラウザでしか確かめられない挙動（フォーカス、`<dialog>`、popover、キーボード操作）は、Vitest Browser Mode のテスト（`*.browser.test.tsx`）に書く
 - 画面をまたぐ一連の操作（ログイン、出欠の登録、ページの移動など）は、E2E（`e2e/*.spec.ts`）に書く。本番の Firebase には接続せず、`demo-` で始まるプロジェクト ID のエミュレーターだけを使う
+- 計画書（`docs/`）に動作確認観点を書くときは「確認」列（自動 / 自動 + 手動 / 手動）を設け、まず自動テストにできるかを検討する。自動にした項目にはテストの名前を書き、PR の手動チェックリストから外す（例: `docs/modern-web-improvement-plan.md` の 7 章）
 - macOS の WebKit は Safari と同じく Tab でボタンやラジオに止まらないため、Tab の順を確かめるテストは Mac の WebKit では飛ばす。CI（Linux）の WebKit では実行される
 
 ## Firestore のセキュリティルール
