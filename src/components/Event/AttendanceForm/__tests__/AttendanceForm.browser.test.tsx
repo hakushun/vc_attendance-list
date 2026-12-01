@@ -131,8 +131,12 @@ describe('AttendanceForm の出欠ラジオ（実ブラウザ）', () => {
   ] as const)('%s を押すと、それだけが選択され、選択中の見た目になる', async (_, value) => {
     const backgroundOf = (input: HTMLInputElement) =>
       getComputedStyle(input.closest('label')!).backgroundColor;
+    // ラベルはマウスを乗せると、選択中かどうかに関係なく同じ色になる。色を読む前にマウスをラベルの外へ動かす
+    const moveMouseAway = () =>
+      userEvent.hover(page.getByRole('heading', { name: '出欠登録フォーム' }));
     // 初期値は全員「出席」なので、出席以外の選択肢を比べる相手にする
     const unselected = radio('d1', value === 'absence' ? 'late' : 'absence');
+    await moveMouseAway();
     const unselectedBackground = backgroundOf(unselected);
 
     // 〇 / × は文字を視覚的に隠したラベルで、見えているのはラベルの枠なので、ラベルを押す
@@ -140,6 +144,7 @@ describe('AttendanceForm の出欠ラジオ（実ブラウザ）', () => {
     expect(checkedValue('d1')).toBe(value);
     expect(radiosOf('d1').filter((item) => item.checked)).toHaveLength(1);
     // ラジオ本体は隠しているため、選択中かどうかはラベルの背景色で見せている
+    await moveMouseAway();
     expect(backgroundOf(radio('d1', value))).not.toBe(unselectedBackground);
     expect(backgroundOf(unselected)).toBe(unselectedBackground);
   });
