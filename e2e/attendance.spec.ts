@@ -86,6 +86,10 @@ test.describe('出欠表の操作', () => {
     await seedAttendance(SPRING_CONCERT.id, attendanceOf('u-vc', 'チェロの人', 'Vc'));
     await login(page, MEMBER.email);
     await openEvent(page);
+    // 列の非表示は、押した時点で画面にあるセルにだけ印を付ける。出欠が届く前に押すと、あとから描画された行が隠れない
+    for (const name of ['バイオリンの人', 'ビオラの人', 'チェロの人']) {
+      await expect(rowOf(page, name)).toBeVisible();
+    }
   });
 
   test('パートで絞り込むと選んだパートの行だけが出て、すべて表示で元に戻る', async ({ page }) => {
