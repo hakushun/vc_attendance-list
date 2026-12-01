@@ -1,7 +1,8 @@
 import { doc, getDoc, setDoc, deleteDoc, collection, getDocs } from 'firebase/firestore';
-import type { Attendance, AttendanceItem } from '../../redux/modules/app/attendance';
+import type { Attendance } from '../../redux/modules/app/attendance';
 import type { Event } from '../../redux/modules/app/event';
 import type { CreatePayload } from '../../redux/modules/domain/events';
+import { getAttendancesToSync } from '../utils/getAttendancesToSync';
 import { getInstance } from './getInstance';
 
 const db = getInstance();
@@ -28,21 +29,6 @@ const getCurrentAttendances = async (event: Event) => {
   return result;
 };
 
-const generateNewAttendances = (event: Event, attendances: Attendance[]) => {
-  const result = attendances.map((attendance) => ({
-    ...attendance,
-    attendances: event.dates.reduce<AttendanceItem[]>((acc, date) => {
-      if (attendance.attendances.some((item) => item.dateId === date.id)) {
-        acc.push(attendance.attendances.find((item) => item.dateId === date.id)!);
-        return acc;
-      }
-      acc.push({ dateId: date.id, attendance: 'presence', remark: '' });
-      return acc;
-    }, []),
-  }));
-  return result;
-};
-
 export const updateEvent = async (event: Event): Promise<Event> => {
   const docRef = doc(db, 'events', event.id);
   await setDoc(docRef, event, { merge: true });
@@ -60,12 +46,11 @@ export const updateEvent = async (event: Event): Promise<Event> => {
     }),
   );
 
-  // 追加/削除になっ練習日時に紐づくattendanceを追加/削除
-  // 登録されてる出欠の数が多いと処理の負荷が増大
+  // 追加・削除した日付を、登録済みの出欠に足し引きする。日付が変わらない人の出欠は書かない
   const currentAttendances = await getCurrentAttendances(event);
-  const newAttendances = generateNewAttendances(event, currentAttendances);
+  const attendancesToSync = getAttendancesToSync(event.dates, currentAttendances);
   await Promise.all(
-    newAttendances.map((item) => {
+    attendancesToSync.map((item) => {
       const attendanceDocRef = doc(db, 'attendances', event.id, 'attendance', item.userId);
       return setDoc(attendanceDocRef, item, { merge: true });
     }),
