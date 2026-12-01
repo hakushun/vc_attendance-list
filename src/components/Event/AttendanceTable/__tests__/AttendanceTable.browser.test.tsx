@@ -67,6 +67,9 @@ const Harness = ({ isModalOpen = false }: { isModalOpen?: boolean }) => {
         handleShowAllParts={() => {}}
         highlightedUserIds={highlighted}
         handleToggleHighlight={toggle}
+        hiddenColumns={new Set()}
+        handleHideColumn={() => {}}
+        handleShowAllColumns={() => {}}
         handleFocusPractice={() => {}}
         programs={[]}
         roles={[]}

@@ -5,8 +5,6 @@ import { convertAttendance } from '../../../libs/utils/convertAttendance';
 import { convertOccuoation } from '../../../libs/utils/convertOccupation';
 import { getRoleValue } from '../../../libs/utils/getRoleValue';
 import { isPartShown } from '../../../libs/utils/getSelectedPartNames';
-import { hideColumns } from '../../../libs/utils/hideColumns';
-import { showAllColumns } from '../../../libs/utils/showAllColumns';
 import { exportToExcel } from '../../../libs/xlsx/exportToExcel';
 import type { Attendance } from '../../../redux/modules/app/attendance';
 import type { Event } from '../../../redux/modules/app/event';
@@ -31,6 +29,9 @@ type Props = {
   handleShowAllParts: () => void;
   highlightedUserIds: ReadonlySet<string>;
   handleToggleHighlight: (_userId: string) => void;
+  hiddenColumns: ReadonlySet<string>;
+  handleHideColumn: (_dateId: string) => void;
+  handleShowAllColumns: () => void;
   handleFocusPractice: (_id: string) => void;
   programs: ProgramItem[];
   roles: RoleItem[];
@@ -53,6 +54,9 @@ export const AttendanceTable: React.FC<Props> = React.memo(
     handleShowAllParts,
     highlightedUserIds,
     handleToggleHighlight,
+    hiddenColumns,
+    handleHideColumn,
+    handleShowAllColumns,
     handleFocusPractice,
     programs,
     roles,
@@ -64,6 +68,8 @@ export const AttendanceTable: React.FC<Props> = React.memo(
     const partFilterId = useId();
     const remarkIdPrefix = useId();
     const selectedCount = selectedPartNames.length;
+    // isHidden は global.scss の class。export（SheetJS）も非表示のセルを読むため、class で隠す方式は変えない
+    const hiddenClass = (dateId: string) => hiddenColumns.has(dateId) && 'isHidden';
 
     return (
       <Sectioning id="attendance_table">
@@ -93,15 +99,28 @@ export const AttendanceTable: React.FC<Props> = React.memo(
                     styles.button,
                     styles.stickyName,
                   )}>
-                  <TernaryButton label="全列表示" disabled={false} handleClick={showAllColumns} />
+                  <TernaryButton
+                    label="全列表示"
+                    disabled={false}
+                    handleClick={handleShowAllColumns}
+                  />
                 </td>
                 <td className={clsx(styles.cell, styles.controller)} />
                 {event.dates.map((date) => (
                   <td
                     key={date.id}
-                    className={clsx(styles.cell, styles.controller, styles.button)}
+                    className={clsx(
+                      styles.cell,
+                      styles.controller,
+                      styles.button,
+                      hiddenClass(date.id),
+                    )}
                     data-columns={date.id}>
-                    <TernaryButton label="列の非表示" disabled={false} handleClick={hideColumns} />
+                    <TernaryButton
+                      label="列の非表示"
+                      disabled={false}
+                      handleClick={() => handleHideColumn(date.id)}
+                    />
                   </td>
                 ))}
                 <td className={clsx(styles.cell, styles.controller, styles.wide)} />
@@ -139,7 +158,7 @@ export const AttendanceTable: React.FC<Props> = React.memo(
                 {event.dates.map((date) => (
                   <th
                     key={date.id}
-                    className={clsx(styles.cell, styles.head, styles.medium)}
+                    className={clsx(styles.cell, styles.head, styles.medium, hiddenClass(date.id))}
                     data-columns={date.id}>
                     <div className={styles.actionWrapper}>
                       <button
@@ -201,7 +220,12 @@ export const AttendanceTable: React.FC<Props> = React.memo(
                       return (
                         <td
                           key={item.dateId}
-                          className={clsx(styles.cell, styles.body, styles.medium)}
+                          className={clsx(
+                            styles.cell,
+                            styles.body,
+                            styles.medium,
+                            hiddenClass(item.dateId),
+                          )}
                           data-columns={item.dateId}>
                           {item.remark ? (
                             <>
