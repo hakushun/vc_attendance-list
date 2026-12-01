@@ -14,7 +14,7 @@ import {
 type Hooks = {
   program: ProgramItem[];
   selectedId: string;
-  handleChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleChange: (_id: string, _e: React.ChangeEvent<HTMLInputElement>) => void;
   handleAddProgramForm: () => void;
   handleDeleteProgramForm: () => void;
   handleFocusProgram: (_e: React.ChangeEvent<HTMLSelectElement>) => void;
@@ -25,8 +25,7 @@ export const useProgram = (): Hooks => {
   const selectedId = useSelector(selectSelectedId);
 
   const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const id = e.target.id.split('-')[1];
+    (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
       dispatch(changeProgram({ id, name: e.target.value }));
     },
     [dispatch],

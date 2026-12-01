@@ -13,7 +13,7 @@ type Props = {
   isLoading: boolean;
   handleUpdate: (_e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
   part: TypePart[];
-  handleChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleChange: (_id: string, _e: React.ChangeEvent<HTMLInputElement>) => void;
   handleAddPartForm: () => void;
   handleDeletePartForm: () => void;
   handleChangeOrder: (_: ChangeOrderPayload) => void;
@@ -57,7 +57,7 @@ export const Part: React.FC<Props> = React.memo(
                   disabled={isLoading}
                   value={part.find((prt) => prt.id === item.id)?.name || ''}
                   className={styles.input}
-                  onChange={handleChange}
+                  onChange={(e) => handleChange(item.id, e)}
                 />
                 <div className={styles.miniWrapper}>
                   <MiniButton

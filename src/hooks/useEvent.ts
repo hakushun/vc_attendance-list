@@ -18,8 +18,8 @@ import { useRouter } from './useRouter';
 type Hooks = {
   event: Event;
   handleChangeText: (_e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
-  handleCangeDay: (_e: React.ChangeEvent<HTMLInputElement>) => void;
-  handleCangeTime: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleCangeDay: (_index: number, _e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleCangeTime: (_index: number, _e: React.ChangeEvent<HTMLInputElement>) => void;
   handleAddDateForm: () => void;
   handleDeleteDateForm: () => void;
   handleFocusEvent: (_value: Event) => void;
@@ -37,16 +37,14 @@ export const useEvent = (initialState?: Event): Hooks => {
   );
 
   const handleCangeDay = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const index = parseInt(e.target.id.split('-')[1], 10);
+    (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
       dispatch(changeDay({ index, day: getStringDate(e.target.value) }));
     },
     [dispatch],
   );
 
   const handleCangeTime = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const index = parseInt(e.target.id.split('-')[1], 10);
+    (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
       dispatch(changeTime({ index, time: e.target.value }));
     },
     [dispatch],
