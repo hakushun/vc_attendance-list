@@ -189,7 +189,7 @@ export const AttendanceTable: React.FC<Props> = React.memo(
               {attendances.map((attendance) => {
                 const isHighlighted = highlightedUserIds.has(attendance.userId);
                 return (
-                  // 行を描画しない方式だと、DOM に直接付けている列の非表示が再表示時に失われるため hidden で隠す。
+                  // 絞り込んだ行を描画しない方式にしない。export は表の DOM を読み、絞り込みに関係なく全員分を出力するため、hidden で隠して DOM に残す。
                   // ハイライトはマウス専用の補助機能とし、キーボード用の切り替えボタンは置かない（名前の横にアイコンを並べると名前が読みにくくなるため）
                   <tr
                     key={attendance.userId}

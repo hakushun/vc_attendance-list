@@ -75,12 +75,11 @@ const AttendanceTableForEvent: React.FC<Props> = React.memo(
     // 出欠や、リアルタイムで増えた行）には付かない。過去の日付の列は、全列表示を押すまで隠す
     const [hiddenDateIds, setHiddenDateIds] = useState<ReadonlySet<string>>(new Set());
     const [showsPastDates, setShowsPastDates] = useState(false);
-    const hiddenColumns = useMemo(() => {
-      const pastDateIds = showsPastDates
-        ? []
-        : event.dates.filter((date) => isBefore(date.day)).map((date) => date.id);
-      return new Set([...hiddenDateIds, ...pastDateIds]);
-    }, [event.dates, hiddenDateIds, showsPastDates]);
+    // useMemo にしない。表示したまま日付が過去になったとき、出欠の更新で描画し直したら隠れるよう、描画のたびに今日と比べる
+    const pastDateIds = showsPastDates
+      ? []
+      : event.dates.filter((date) => isBefore(date.day)).map((date) => date.id);
+    const hiddenColumns = new Set([...hiddenDateIds, ...pastDateIds]);
 
     const handleHideColumn = useCallback((dateId: string) => {
       setHiddenDateIds((prev) => new Set(prev).add(dateId));

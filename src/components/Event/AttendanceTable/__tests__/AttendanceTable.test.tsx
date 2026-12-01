@@ -256,5 +256,6 @@ describe('列の非表示', () => {
 
     render([attendanceOf('u1', '山田'), attendanceOf('u2', '佐藤')]);
     expect(isShown(PAST.id)).toBe(true);
+    expect(isShown(FUTURE.id)).toBe(true);
   });
 });
