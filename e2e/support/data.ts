@@ -3,7 +3,7 @@ import type { Event } from '../../src/redux/modules/app/event';
 import { setDocument } from './emulator';
 
 // 過去の日付の列は出欠表で隠れるため、先の日付にする
-// 日付の ID に - を含めない。アプリは本番の ID（ULID）が - を含まない前提で、入力欄の id を - で区切って日付の ID を取り出している
+// 日付とパートの ID に - を含めない。アプリは本番の ID（ULID）が - を含まない前提で、入力欄の id を - で区切って日付の ID を取り出している
 export const SPRING_CONCERT: Event = {
   id: 'spring-concert',
   title: '春の定期演奏会',
@@ -21,9 +21,9 @@ export const AUTUMN_CONCERT: Event = {
 };
 
 const PARTS = [
-  { id: 'part-vn', name: 'Vn' },
-  { id: 'part-va', name: 'Va' },
-  { id: 'part-vc', name: 'Vc' },
+  { id: 'vn', name: 'Vn' },
+  { id: 'va', name: 'Va' },
+  { id: 'vc', name: 'Vc' },
 ];
 
 // アプリがイベントを作るときと同じ形で、イベントに付随するデータもまとめて置く（libs/firestore の create*）

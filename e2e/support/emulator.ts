@@ -50,15 +50,20 @@ type FirestoreValue =
   | { arrayValue: { values: FirestoreValue[] } }
   | { mapValue: { fields: Record<string, FirestoreValue> } };
 
+// アプリが書くデータと違う形で黙って置かないよう、変換できない値はエラーにする
+// （Firestore の SDK も、既定では undefined を書き込むとエラーにする）
 const toValue = (value: unknown): FirestoreValue => {
-  if (value === null || value === undefined) return { nullValue: null };
+  if (value === null) return { nullValue: null };
   if (typeof value === 'boolean') return { booleanValue: value };
   if (typeof value === 'number') {
     return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
   }
   if (typeof value === 'string') return { stringValue: value };
   if (Array.isArray(value)) return { arrayValue: { values: value.map(toValue) } };
-  return { mapValue: { fields: toFields(value as Record<string, unknown>) } };
+  if (typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    return { mapValue: { fields: toFields(value as Record<string, unknown>) } };
+  }
+  throw new Error(`Firestore の値に変換できません: ${String(value)}`);
 };
 const toFields = (data: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(data).map(([key, value]) => [key, toValue(value)]));
