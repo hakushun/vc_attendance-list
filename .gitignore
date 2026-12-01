@@ -47,3 +47,7 @@ public/swe-worker*
 # Firebase のエミュレーターのログ
 firestore-debug.log
 firebase-debug.log
+
+# Playwright の E2E の結果
+/test-results
+/playwright-report
