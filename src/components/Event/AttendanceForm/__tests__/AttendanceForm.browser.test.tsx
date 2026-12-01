@@ -128,11 +128,20 @@ describe('AttendanceForm の出欠ラジオ（実ブラウザ）', () => {
     ['遅刻', 'late'],
     ['早退', 'leavingEarly'],
     ['未定', 'undecided'],
-  ] as const)('%s を押すと、それだけが選択される', async (_, value) => {
+  ] as const)('%s を押すと、それだけが選択され、選択中の見た目になる', async (_, value) => {
+    const backgroundOf = (input: HTMLInputElement) =>
+      getComputedStyle(input.closest('label')!).backgroundColor;
+    // 初期値は全員「出席」なので、出席以外の選択肢を比べる相手にする
+    const unselected = radio('d1', value === 'absence' ? 'late' : 'absence');
+    const unselectedBackground = backgroundOf(unselected);
+
     // 〇 / × は文字を視覚的に隠したラベルで、見えているのはラベルの枠なので、ラベルを押す
     await userEvent.click(page.elementLocator(radio('d1', value).closest('label')!));
     expect(checkedValue('d1')).toBe(value);
     expect(radiosOf('d1').filter((item) => item.checked)).toHaveLength(1);
+    // ラジオ本体は隠しているため、選択中かどうかはラベルの背景色で見せている
+    expect(backgroundOf(radio('d1', value))).not.toBe(unselectedBackground);
+    expect(backgroundOf(unselected)).toBe(unselectedBackground);
   });
 
   // WebKit は矢印キーで移ったラジオを :focus-visible にしない（Safari と同じ挙動で、リングは消え選択中の色だけが動く）。

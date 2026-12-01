@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   focusedWhileTabbing,
@@ -127,6 +127,32 @@ describe('Modal（実ブラウザ）', () => {
     await expect.element(page.getByRole('button', { name: '開く' })).toHaveFocus();
   });
 
+  it('キーボードで開いて Esc で閉じると、開く前のボタンにフォーカスリングが出る', async () => {
+    await render(<Harness />);
+    await openModal();
+
+    await userEvent.keyboard('{Escape}');
+    const opener = page.getByRole('button', { name: '開く' }).element();
+    await expect.poll(() => document.activeElement).toBe(opener);
+    expect(opener.matches(':focus-visible')).toBe(true);
+    expect(getComputedStyle(opener).outlineStyle).not.toBe('none');
+  });
+
+  // Safari（と macOS の WebKit）はクリックしたボタンにフォーカスを移さないため、マウスの経路は WebKit では確かめない
+  it.skipIf(server.browser === 'webkit')(
+    'マウスで開いて閉じるボタンで閉じたあと Tab を押すと、開く前のボタンの次の要素にフォーカスが移る',
+    async () => {
+      await render(<Harness />);
+      await userEvent.click(page.getByRole('button', { name: '開く' }));
+      await expect.poll(() => getDialog().open).toBe(true);
+
+      await userEvent.click(page.getByRole('button', { name: '閉じる' }));
+      await expect.poll(() => getDialog().open).toBe(false);
+      await userEvent.keyboard('{Tab}');
+      await expect.element(page.getByRole('button', { name: '外側の後ろのボタン' })).toHaveFocus();
+    },
+  );
+
   it('開く前のボタンが無くなっていたら、閉じたときに main にフォーカスを移す', async () => {
     const screen = await render(<Harness />);
     await openModal();
@@ -135,6 +161,20 @@ describe('Modal（実ブラウザ）', () => {
     await userEvent.keyboard('{Escape}');
     await expect.poll(() => document.activeElement?.id).toBe('main');
   });
+
+  it.skipIf(tabSkipsButtons)(
+    '開く前のボタンが無くなっていたら、閉じたあとの Tab で main の先頭の操作できる要素に移る',
+    async () => {
+      const screen = await render(<Harness />);
+      await openModal();
+      await screen.rerender(<Harness showOpener={false} />);
+
+      await userEvent.keyboard('{Escape}');
+      await expect.poll(() => document.activeElement?.id).toBe('main');
+      await userEvent.keyboard('{Tab}');
+      await expect.element(page.getByRole('button', { name: '外側の前のボタン' })).toHaveFocus();
+    },
+  );
 
   it('背景を押しても閉じない', async () => {
     const handleClose = vi.fn();

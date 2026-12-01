@@ -68,21 +68,34 @@ test('出欠を作成すると出欠表に選んだとおりの記号が出て�
 });
 
 test.describe('出欠表の操作', () => {
-  const attendanceOf = (userId: string, name: string, part: string): Attendance => ({
+  const attendanceOf = (
+    userId: string,
+    name: string,
+    part: string,
+    day1: Attendance['attendances'][number] = {
+      dateId: DAY1.id,
+      attendance: 'presence',
+      remark: '',
+    },
+  ): Attendance => ({
     userId,
     occupation: 'working',
     name,
     part,
     comment: '',
-    attendances: [
-      { dateId: DAY1.id, attendance: 'presence', remark: '' },
-      { dateId: DAY2.id, attendance: 'absence', remark: '' },
-    ],
+    attendances: [day1, { dateId: DAY2.id, attendance: 'absence', remark: '' }],
   });
 
   test.beforeEach(async ({ page }) => {
     await seedAttendance(SPRING_CONCERT.id, attendanceOf('u-vn', 'バイオリンの人', 'Vn'));
-    await seedAttendance(SPRING_CONCERT.id, attendanceOf('u-va', 'ビオラの人', 'Va'));
+    await seedAttendance(
+      SPRING_CONCERT.id,
+      attendanceOf('u-va', 'ビオラの人', 'Va', {
+        dateId: DAY1.id,
+        attendance: 'late',
+        remark: '30分遅れ',
+      }),
+    );
     await seedAttendance(SPRING_CONCERT.id, attendanceOf('u-vc', 'チェロの人', 'Vc'));
     await login(page, MEMBER.email);
     await openEvent(page);
@@ -117,11 +130,17 @@ test.describe('出欠表の操作', () => {
     await expect(cellOf(page, 'ビオラの人', DAY1.id)).toBeVisible();
   });
 
-  test('export でダウンロードした Excel に、全員の出欠が入っている', async ({ page }) => {
-    // 絞り込んでいても、全員分が出力される
+  test('export でダウンロードした Excel に、絞り込み・ハイライト・備考の表示に関係なく全員の出欠が入っている', async ({
+    page,
+  }) => {
     await page.getByRole('button', { name: 'パート', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Va' }).check();
     await page.keyboard.press('Escape');
+    // 行をハイライトし、備考を開いた状態にする
+    const vaRow = rowOf(page, 'ビオラの人');
+    await vaRow.locator('td').last().click();
+    await vaRow.getByRole('button', { name: '遅刻' }).click();
+    await expect(page.getByText('30分遅れ')).toBeVisible();
 
     page.once('dialog', (dialog) => dialog.accept());
     const downloadPromise = page.waitForEvent('download');
@@ -137,7 +156,8 @@ test.describe('出欠表の操作', () => {
     const bodyRows = rows.filter((row) => ['Vn', 'Va', 'Vc'].includes(row[0]));
     expect(bodyRows.map((row) => row.slice(0, 2).concat(row.slice(3, 5)))).toEqual([
       ['Vn', 'バイオリンの人', '○', '×'],
-      ['Va', 'ビオラの人', '○', '×'],
+      // 備考は、出欠の記号に続けて出力される
+      ['Va', 'ビオラの人', '遅刻30分遅れ', '×'],
       ['Vc', 'チェロの人', '○', '×'],
     ]);
   });
