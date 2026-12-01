@@ -44,6 +44,8 @@ const INITIAL_STATE: Attendance = {
   comment: '',
 };
 
+// 日付だけで比べない。new Date('YYYY-MM-DD') は UTC の 0 時（日本時間の 9 時）になるため、当日は朝 9 時までに
+// 回答すれば「出席」、それ以降は「欠席」が初期値になる。当日の朝に回答する人を出席にするための仕様
 const getInitialAttendance = (date: typeDate): AttendanceType => {
   if (new Date(date.day) < new Date()) return 'absence';
   return 'presence';

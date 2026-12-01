@@ -170,6 +170,32 @@ describe('Reducer: attendance', () => {
 });
 
 // selector
+describe('出欠フォームを開いたときの初期値', () => {
+  const initiateOn = (now: string, day: string) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(now));
+    const result = reducer(
+      undefined,
+      initiateAttendance({ id: 'e1', title: '', detail: '', dates: [{ id: 'd1', day, time: '' }] }),
+    );
+    return result.attendances[0].attendance;
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('先の日付は「出席」、過去の日付は「欠席」', () => {
+    expect(initiateOn('2026-12-01T12:00:00+09:00', '2026-12-02')).toBe('presence');
+    expect(initiateOn('2026-12-01T12:00:00+09:00', '2026-11-30')).toBe('absence');
+  });
+
+  it('当日は、朝 9 時までは「出席」、9 時を過ぎると「欠席」', () => {
+    expect(initiateOn('2026-12-01T08:59:59+09:00', '2026-12-01')).toBe('presence');
+    expect(initiateOn('2026-12-01T09:00:01+09:00', '2026-12-01')).toBe('absence');
+  });
+});
+
 describe('Selector: attendance', () => {
   it('selectAttendance', () => {
     const result = {
