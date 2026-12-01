@@ -49,7 +49,7 @@ type Props = {
   handleChangeAttendance: (
     _e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement>,
   ) => void;
-  handleChangeRemark: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleChangeRemark: (_dateId: string, _e: React.ChangeEvent<HTMLInputElement>) => void;
   handleChangeRadio: (_dateId: string, _attendance: AttendanceType) => void;
   role: RoleItem;
   handleChangeRole: (_e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -209,7 +209,7 @@ export const AttendanceForm: React.FC<Props> = React.memo(
                             disabled={isLoading}
                             value={item?.remark || ''}
                             className={clsx(styles.input, styles.text)}
-                            onChange={handleChangeRemark}
+                            onChange={(e) => handleChangeRemark(date.id, e)}
                           />
                         </div>
                       </fieldset>

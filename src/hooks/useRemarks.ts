@@ -6,15 +6,14 @@ import { changeRemark, selectRemarks } from '../redux/modules/app/remarks';
 
 type Hooks = {
   remarks: Remark[];
-  handleChangeRemarks: (_e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  handleChangeRemarks: (_dateId: string, _e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 };
 export const useRemarks = (): Hooks => {
   const dispatch = useAppDispatch();
   const remarks = useSelector(selectRemarks);
 
   const handleChangeRemarks = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      const dateId = e.target.id.split('-')[1];
+    (dateId: string, e: React.ChangeEvent<HTMLTextAreaElement>) => {
       dispatch(changeRemark({ dateId, [e.target.name]: e.target.value }));
     },
     [dispatch],

@@ -16,11 +16,14 @@ type Props = {
   isLoading: boolean;
   handleUpdate: (_e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
   locations: Location[];
-  handleChangeLocations: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleChangeLocations: (_dateId: string, _e: React.ChangeEvent<HTMLInputElement>) => void;
   plans: Plan[];
-  handleChangePlans: (_e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  handleChangePlans: (
+    _dateId: string,
+    _e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => void;
   remarks: Remark[];
-  handleChangeRemarks: (_e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  handleChangeRemarks: (_dateId: string, _e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 };
 export const Practice: React.FC<Props> = React.memo(
   ({
@@ -68,7 +71,7 @@ export const Practice: React.FC<Props> = React.memo(
                           value={
                             locations.find((location) => location.dateId === date.id)?.name1 || ''
                           }
-                          onChange={handleChangeLocations}
+                          onChange={(e) => handleChangeLocations(date.id, e)}
                           className={styles.input}
                         />
                       </div>
@@ -87,7 +90,7 @@ export const Practice: React.FC<Props> = React.memo(
                           value={
                             locations.find((location) => location.dateId === date.id)?.name2 || ''
                           }
-                          onChange={handleChangeLocations}
+                          onChange={(e) => handleChangeLocations(date.id, e)}
                           className={styles.input}
                         />
                       </div>
@@ -105,7 +108,7 @@ export const Practice: React.FC<Props> = React.memo(
                           value={
                             locations.find((location) => location.dateId === date.id)?.url || ''
                           }
-                          onChange={handleChangeLocations}
+                          onChange={(e) => handleChangeLocations(date.id, e)}
                           className={styles.input}
                         />
                       </div>
@@ -122,7 +125,7 @@ export const Practice: React.FC<Props> = React.memo(
                           autoComplete="off"
                           disabled={isLoading}
                           value={plans.find((plan) => plan.dateId === date.id)?.category || ''}
-                          onChange={handleChangePlans}
+                          onChange={(e) => handleChangePlans(date.id, e)}
                           className={styles.input}
                         />
                       </div>
@@ -136,7 +139,7 @@ export const Practice: React.FC<Props> = React.memo(
                           id={`schedule-${date.id}`}
                           maxLength={300}
                           value={plans.find((plan) => plan.dateId === date.id)?.schedule || ''}
-                          onChange={handleChangePlans}
+                          onChange={(e) => handleChangePlans(date.id, e)}
                           className={clsx(styles.input, styles.textarea)}
                         />
                       </div>
@@ -150,7 +153,7 @@ export const Practice: React.FC<Props> = React.memo(
                           id={`content-${date.id}`}
                           maxLength={500}
                           value={remarks.find((remark) => remark.dateId === date.id)?.content || ''}
-                          onChange={handleChangeRemarks}
+                          onChange={(e) => handleChangeRemarks(date.id, e)}
                           className={clsx(styles.input, styles.textarea)}
                         />
                       </div>

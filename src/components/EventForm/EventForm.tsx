@@ -18,8 +18,8 @@ type Props = {
   handleToggleEventForm: () => void;
   event: Event;
   handleChangeText: (_e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
-  handleCangeDay: (_e: React.ChangeEvent<HTMLInputElement>) => void;
-  handleCangeTime: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleCangeDay: (_index: number, _e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleCangeTime: (_index: number, _e: React.ChangeEvent<HTMLInputElement>) => void;
   handleAddDateForm: () => void;
   handleDeleteDateForm: () => void;
   isLoading: boolean;
@@ -108,7 +108,7 @@ export const EventForm: React.FC<Props> = React.memo(
                             aria-required
                             disabled={isLoading}
                             value={event.dates[index].day}
-                            onChange={handleCangeDay}
+                            onChange={(e) => handleCangeDay(index, e)}
                             className={clsx(styles.input, styles.date)}
                           />
                         </div>
@@ -126,7 +126,7 @@ export const EventForm: React.FC<Props> = React.memo(
                             placeholder={`日付 ${index + 1}の練習時間を入力ください`}
                             disabled={isLoading}
                             value={event.dates[index].time}
-                            onChange={handleCangeTime}
+                            onChange={(e) => handleCangeTime(index, e)}
                             className={clsx(styles.input, styles.date)}
                           />
                         </div>

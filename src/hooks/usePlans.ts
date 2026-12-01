@@ -6,15 +6,17 @@ import { changePlan, selectPlans } from '../redux/modules/app/plans';
 
 type Hooks = {
   plans: Plan[];
-  handleChangePlans: (_e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  handleChangePlans: (
+    _dateId: string,
+    _e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => void;
 };
 export const usePlans = (): Hooks => {
   const dispatch = useAppDispatch();
   const plans = useSelector(selectPlans);
 
   const handleChangePlans = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      const dateId = e.target.id.split('-')[1];
+    (dateId: string, e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       dispatch(changePlan({ dateId, [e.target.name]: e.target.value }));
     },
     [dispatch],

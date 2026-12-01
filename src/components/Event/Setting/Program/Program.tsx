@@ -15,7 +15,7 @@ type Props = {
   isLoading: boolean;
   handleUpdate: (_e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
   program: ProgramItem[];
-  handleChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleChange: (_id: string, _e: React.ChangeEvent<HTMLInputElement>) => void;
   handleAddProgramForm: () => void;
   handleDeleteProgramForm: () => void;
 };
@@ -58,7 +58,7 @@ export const Program: React.FC<Props> = React.memo(
                       autoComplete="off"
                       disabled={isLoading}
                       value={program.find((prog) => prog.id === item.id)?.name || ''}
-                      onChange={handleChange}
+                      onChange={(e) => handleChange(item.id, e)}
                       className={styles.input}
                     />
                   </div>

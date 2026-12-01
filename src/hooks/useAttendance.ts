@@ -15,7 +15,7 @@ type Hooks = {
   handleChangeAttendance: (
     _e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement | HTMLTextAreaElement>,
   ) => void;
-  handleChangeRemark: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleChangeRemark: (_dateId: string, _e: React.ChangeEvent<HTMLInputElement>) => void;
   handleChangeRadio: (_dateId: string, _attendance: AttendanceType) => void;
   handleFocusAttendance: (
     _e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
@@ -35,8 +35,7 @@ export const useAttendance = (): Hooks => {
   );
 
   const handleChangeRemark = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const dateId = e.target.id.split('-')[1];
+    (dateId: string, e: React.ChangeEvent<HTMLInputElement>) => {
       dispatch(changeAttendanceItem({ dateId, remark: e.target.value }));
     },
     [dispatch],

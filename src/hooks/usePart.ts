@@ -12,7 +12,7 @@ import {
 
 type Hooks = {
   part: Part[];
-  handleChange: (_e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleChange: (_id: string, _e: React.ChangeEvent<HTMLInputElement>) => void;
   handleAddPartForm: () => void;
   handleDeletePartForm: () => void;
   handleChangeOrder: (_: ChangeOrderPayload) => void;
@@ -22,8 +22,7 @@ export const usePart = (): Hooks => {
   const part = useSelector(selectPart);
 
   const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const id = e.target.id.split('-')[1];
+    (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
       dispatch(changePart({ id, name: e.target.value }));
     },
     [dispatch],
