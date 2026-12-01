@@ -169,3 +169,93 @@ describe('出欠表の操作', () => {
     expect(exportRows()).toEqual(expected);
   });
 });
+
+describe('列の非表示', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  const store = initStore();
+  const PAST = { id: 'past', day: '2000-01-01', time: '18:00' };
+  const FUTURE = { id: 'future', day: '2999-12-05', time: '18:00' };
+  const attendanceOf = (userId: string, name: string): Attendance => ({
+    userId,
+    occupation: 'working',
+    name,
+    part: 'Vn',
+    comment: '',
+    attendances: [
+      { dateId: PAST.id, attendance: 'absence', remark: '' },
+      { dateId: FUTURE.id, attendance: 'presence', remark: '' },
+    ],
+  });
+
+  const render = (attendanceList: Attendance[]) => {
+    act(() => {
+      root.render(
+        <Provider store={store}>
+          <AttendanceTable
+            user={{ id: 'u1', email: 'u1@example.com' }}
+            event={{ id: 'e1', title: '定期演奏会', detail: '', dates: [PAST, FUTURE] }}
+            attendances={attendanceList}
+            parts={[{ id: 'p1', name: 'Vn' }]}
+            isLoading={false}
+            handleFocusPractice={() => {}}
+            programs={[]}
+            roles={[]}
+            practice={{ locations: [], plans: [], remarks: [] }}
+          />
+        </Provider>,
+      );
+    });
+  };
+  const cellsOf = (dateId: string) =>
+    Array.from(container.querySelectorAll(`[data-columns="${dateId}"]`));
+  const isHidden = (dateId: string) =>
+    cellsOf(dateId).every((cell) => cell.classList.contains('isHidden'));
+  const isShown = (dateId: string) =>
+    cellsOf(dateId).every((cell) => !cell.classList.contains('isHidden'));
+  const click = (label: string, index = 0) => {
+    act(() => {
+      Array.from(container.querySelectorAll('button'))
+        .filter((button) => button.textContent === label)
+        [index].click();
+    });
+  };
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    render([attendanceOf('u1', '山田')]);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('過去の日付の列は、最初から隠れている', () => {
+    expect(isHidden(PAST.id)).toBe(true);
+    expect(isShown(FUTURE.id)).toBe(true);
+  });
+
+  it('列の非表示を押したあとに増えた行でも、その日付のセルは隠れる', () => {
+    // 列の非表示のボタンは日付の順に並び、過去の日付の列のボタンは隠れているが DOM にはある
+    click('列の非表示', 1);
+    expect(isHidden(FUTURE.id)).toBe(true);
+
+    render([attendanceOf('u1', '山田'), attendanceOf('u2', '佐藤')]);
+    expect(cellsOf(FUTURE.id)).toHaveLength(4);
+    expect(isHidden(FUTURE.id)).toBe(true);
+  });
+
+  it('全列表示で、隠した列も過去の日付の列も表示され、そのあと行が増えても隠れない', () => {
+    click('列の非表示', 1);
+    click('全列表示');
+    expect(isShown(PAST.id)).toBe(true);
+    expect(isShown(FUTURE.id)).toBe(true);
+
+    render([attendanceOf('u1', '山田'), attendanceOf('u2', '佐藤')]);
+    expect(isShown(PAST.id)).toBe(true);
+    expect(isShown(FUTURE.id)).toBe(true);
+  });
+});

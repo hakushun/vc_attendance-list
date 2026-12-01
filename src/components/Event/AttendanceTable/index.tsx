@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useAttendance } from '../../../hooks/useAttendance';
 import { useProgram } from '../../../hooks/useProgram';
 import { isBefore } from '../../../libs/dayjs/isBefore';
@@ -71,20 +71,24 @@ const AttendanceTableForEvent: React.FC<Props> = React.memo(
       });
     }, []);
 
-    // 過去日の出欠は非表示にする
-    useEffect(() => {
-      const targetIds = event.dates.filter((date) => isBefore(date.day));
-      const targetCells = targetIds.reduce<HTMLElement[]>((acc, current) => {
-        const cells = Array.from<HTMLElement>(
-          document.querySelectorAll(`[data-columns="${current.id}"]`),
-        );
-        acc.push(...cells);
-        return acc;
-      }, []);
-      targetCells.forEach((target) => {
-        target.classList.add('isHidden');
-      });
-    }, [attendances, event.dates]);
+    // 隠した列は、セルに直接 class を付けずに状態で持つ。直接付けると、押したあとに描画された行（あとから届いた
+    // 出欠や、リアルタイムで増えた行）には付かない。過去の日付の列は、全列表示を押すまで隠す
+    const [hiddenDateIds, setHiddenDateIds] = useState<ReadonlySet<string>>(new Set());
+    const [showsPastDates, setShowsPastDates] = useState(false);
+    // useMemo にしない。表示したまま日付が過去になったとき、出欠の更新で描画し直したら隠れるよう、描画のたびに今日と比べる
+    const pastDateIds = showsPastDates
+      ? []
+      : event.dates.filter((date) => isBefore(date.day)).map((date) => date.id);
+    const hiddenColumns = new Set([...hiddenDateIds, ...pastDateIds]);
+
+    const handleHideColumn = useCallback((dateId: string) => {
+      setHiddenDateIds((prev) => new Set(prev).add(dateId));
+    }, []);
+
+    const handleShowAllColumns = useCallback(() => {
+      setHiddenDateIds(new Set());
+      setShowsPastDates(true);
+    }, []);
 
     if (isLoading) return <Loading />;
 
@@ -99,6 +103,9 @@ const AttendanceTableForEvent: React.FC<Props> = React.memo(
         handleShowAllParts={handleShowAllParts}
         highlightedUserIds={highlightedUserIds}
         handleToggleHighlight={handleToggleHighlight}
+        hiddenColumns={hiddenColumns}
+        handleHideColumn={handleHideColumn}
+        handleShowAllColumns={handleShowAllColumns}
         handleFocusPractice={handleFocusPractice}
         programs={programs}
         roles={roles}

@@ -82,6 +82,9 @@ test('管理者はイベントを編集し、日付を追加・削除でき、�
   await page.locator('#event_day-2').fill(NEW_DAY);
   await page.locator('#event_time-2').fill('10:00~12:00');
   await page.getByRole('button', { name: '春の定期演奏会（改）の更新' }).click();
+  // 出欠表はリアルタイムの購読で先に変わるため、更新の処理が終わってフォームが閉じるのを待ってから次へ進む。
+  // 待たずに「イベント編集」を押すと、開いたままのフォームを閉じる操作になる
+  await expect(page.locator('#event_title')).toBeHidden();
 
   await expect(page.getByRole('heading', { name: '春の定期演奏会（改）の出欠表' })).toBeVisible();
   await expect(table.locator('thead th').filter({ hasText: NEW_DAY })).toBeVisible();
@@ -91,6 +94,7 @@ test('管理者はイベントを編集し、日付を追加・削除でき、�
   await page.getByRole('button', { name: 'イベント編集' }).click();
   await page.getByRole('button', { name: '削除' }).click();
   await page.getByRole('button', { name: '春の定期演奏会（改）の更新' }).click();
+  await expect(page.locator('#event_title')).toBeHidden();
 
   await expect(table.locator('thead th').filter({ hasText: NEW_DAY })).toHaveCount(0);
   await expect(memberRow.locator('td[data-columns]')).toHaveText(['○', '○']);
