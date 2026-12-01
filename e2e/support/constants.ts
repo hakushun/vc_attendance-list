@@ -10,6 +10,9 @@ export const PROJECT_ID = 'demo-vc-attendance';
 // E2E のために superusers.ts を書き換えない
 export const ADMIN_UID = superusers[superusers.length - 1];
 
+// 管理者ではない superuser。「イベント編集」は出るが、日付の追加・削除はできず、他人の出欠も書けない
+export const SUPERUSER_UID = superusers[0];
+
 export const AUTH_EMULATOR = 'http://localhost:9099';
 export const FIRESTORE_EMULATOR = 'http://localhost:8080';
 export const PASSWORD = 'password1234';
