@@ -30,6 +30,7 @@ const getCurrentAttendances = async (event: Event) => {
 };
 
 export const updateEvent = async (event: Event): Promise<Event> => {
+  const previousDateIds = (await fetchEvent(event.id)).dates.map(({ id }) => id);
   const docRef = doc(db, 'events', event.id);
   await setDoc(docRef, event, { merge: true });
 
@@ -45,6 +46,16 @@ export const updateEvent = async (event: Event): Promise<Event> => {
       return setDoc(practiceDocRef, practice, { merge: true });
     }),
   );
+
+  // 日付を変えていない更新では出欠に触らない。以前の更新が途中で失敗するなどして、すでに日付と食い違っている
+  // 出欠が残っていると、タイトルだけの編集でもその人の出欠を書くことになり、管理者以外では拒否されるため
+  const dateIds = event.dates.map(({ id }) => id);
+  if (
+    dateIds.length === previousDateIds.length &&
+    dateIds.every((id, i) => id === previousDateIds[i])
+  ) {
+    return fetchEvent(event.id);
+  }
 
   // 追加・削除した日付を、登録済みの出欠に足し引きする。日付が変わらない人の出欠は書かない
   const currentAttendances = await getCurrentAttendances(event);

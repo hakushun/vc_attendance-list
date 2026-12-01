@@ -28,8 +28,17 @@ test.beforeEach(async () => {
   await seedAttendance(SPRING_CONCERT.id, memberAttendance);
 });
 
-test('管理者ではない superuser も、タイトルを編集して更新できる', async ({ page }) => {
+test('管理者ではない superuser も、タイトルを編集して更新でき、他のメンバーの出欠には触らない', async ({
+  page,
+}) => {
   await createUser(SUPERUSER_UID, 'superuser@example.com');
+  // 以前の更新が途中で失敗するなどして、イベントの日付と食い違ったままの出欠
+  await seedAttendance(SPRING_CONCERT.id, {
+    ...memberAttendance,
+    userId: 'out-of-sync',
+    name: '鈴木一郎',
+    attendances: memberAttendance.attendances.slice(0, 1),
+  });
   await login(page, 'superuser@example.com');
   await page.goto(`/event/${SPRING_CONCERT.id}`);
   const memberRow = page.locator('#xlsx_table tbody tr').filter({ hasText: '佐藤花子' });
@@ -38,6 +47,7 @@ test('管理者ではない superuser も、タイトルを編集して更新で
   await page.getByRole('button', { name: 'イベント編集' }).click();
   // 日付の追加・削除は管理者だけができる
   await expect(page.getByRole('button', { name: '追加' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '削除' })).toHaveCount(0);
   await page.locator('#event_title').fill('春の定期演奏会（改）');
   await page.getByRole('button', { name: '春の定期演奏会（改）の更新' }).click();
 
