@@ -45,9 +45,11 @@ export const useShow = (): Hooks => {
   }, [dispatch, settingIsShown]);
 
   useEffect(() => {
-    if (attendanceFormIsShown) {
-      attendanceRef.current?.focus();
-    }
+    if (!attendanceFormIsShown) return;
+    // focus() のスクロールだけに任せない。Safari は上にフォームが増えた分をスクロールアンカリングで補正し、
+    // focus() のスクロールが打ち消されて見出しが画面の外に残るため、明示的にスクロールする
+    attendanceRef.current?.focus({ preventScroll: true });
+    attendanceRef.current?.scrollIntoView({ block: 'start' });
   }, [attendanceFormIsShown]);
 
   return {
